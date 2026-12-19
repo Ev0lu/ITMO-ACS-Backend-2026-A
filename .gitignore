@@ -1,4 +1,8 @@
 node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
 .idea/
 .DS_Store
 *.swp
