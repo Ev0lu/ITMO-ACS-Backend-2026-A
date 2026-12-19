@@ -64,7 +64,9 @@ services:
       retries: 10
 
   auth-service:
-    build: ./services/auth
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
     container_name: vacancies-auth-service
     restart: unless-stopped
     environment:
@@ -85,7 +87,9 @@ services:
         condition: service_healthy
 
   profile-service:
-    build: ./services/profile
+    build:
+      context: .
+      dockerfile: services/profile/Dockerfile
     container_name: vacancies-profile-service
     restart: unless-stopped
     environment:
@@ -105,7 +109,9 @@ services:
         condition: service_healthy
 
   vacancy-service:
-    build: ./services/vacancy
+    build:
+      context: .
+      dockerfile: services/vacancy/Dockerfile
     container_name: vacancies-vacancy-service
     restart: unless-stopped
     environment:
@@ -134,6 +140,7 @@ services:
       - "127.0.0.1:${GATEWAY_PORT:-3000}:3000"
     environment:
       PORT: 3000
+      NODE_ENV: production
       AUTH_SERVICE_URL: http://auth-service:3001
       PROFILE_SERVICE_URL: http://profile-service:3002
       VACANCY_SERVICE_URL: http://vacancy-service:3003

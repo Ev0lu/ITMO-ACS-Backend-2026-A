@@ -1,0 +1,73 @@
+- name: Развернуть сервис вакансий
+  hosts: vacancies
+  become: true
+  vars:
+    app_dir: /home/{{ ansible_user }}/ITMO-ACS-Backend-2026-A
+
+  tasks:
+    - name: Получить ветку bd_lab от имени владельца проекта
+      become: false
+      ansible.builtin.git:
+        repo: https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A.git
+        dest: "{{ app_dir }}"
+        version: bd_lab
+
+    - name: Создать .env при первом запуске
+      ansible.builtin.template:
+        src: env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+        force: false
+      no_log: true
+
+    - name: Собрать и запустить контейнеры
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        build: always
+        wait: true
+
+    - name: Скопировать конфигурацию nginx из ЛР4
+      ansible.builtin.copy:
+        src: ../deploy/vacancies.conf
+        dest: /etc/nginx/sites-available/vacancies
+        mode: "0644"
+      notify: Перечитать конфигурацию nginx
+
+    - name: Включить сайт вакансий
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/vacancies
+        dest: /etc/nginx/sites-enabled/vacancies
+        state: link
+      notify: Перечитать конфигурацию nginx
+
+    - name: Проверить ссылку стандартного сайта
+      ansible.builtin.stat:
+        path: /etc/nginx/sites-enabled/default
+      register: default_site
+
+    - name: Отключить стандартный сайт Ubuntu
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      when: default_site.stat.islnk | default(false)
+      notify: Перечитать конфигурацию nginx
+
+    - name: Проверить синтаксис nginx
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+  handlers:
+    - name: Перечитать конфигурацию nginx
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: reloaded
+
+  # Проверка проходит после применения настроек nginx.
+  post_tasks:
+    - name: Проверить API вакансий через nginx
+      ansible.builtin.uri:
+        url: http://127.0.0.1/api/v1/vacancies?limit=1
+      register: api
+      until: api.status == 200
+      retries: 10
+      delay: 2
