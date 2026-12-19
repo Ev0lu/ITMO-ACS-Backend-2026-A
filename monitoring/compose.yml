@@ -1,0 +1,95 @@
+name: bd-lab-monitoring
+
+# Ограничиваем размер локальных журналов самого мониторинга.
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  node-exporter:
+    <<: *common
+    image: prom/node-exporter:v1.11.0
+    network_mode: host
+    pid: host
+    # Слушаем только внутренний адрес Docker на ВМ.
+    extra_hosts:
+      - "node-exporter:host-gateway"
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=node-exporter:9100
+    volumes:
+      - /:/host:ro
+
+  blackbox:
+    <<: *common
+    image: prom/blackbox-exporter:v0.28.0
+    networks: [app]
+    volumes:
+      - ./blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+
+  prometheus:
+    <<: *common
+    image: prom/prometheus:v3.10.0
+    networks: [app, default]
+    extra_hosts:
+      - "node-exporter:host-gateway"
+    ports:
+      - "127.0.0.1:9090:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=512MB
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+
+  loki:
+    <<: *common
+    image: grafana/loki:3.6.7
+    command: -config.file=/etc/loki/loki.yml
+    volumes:
+      - ./loki.yml:/etc/loki/loki.yml:ro
+      - logs:/loki
+
+  alloy:
+    <<: *common
+    image: grafana/alloy:v1.14.1
+    depends_on: [loki]
+    command: run --storage.path=/var/lib/alloy /etc/alloy/config.alloy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - positions:/var/lib/alloy
+
+  grafana:
+    <<: *common
+    image: grafana/grafana:12.4.3
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on: [prometheus, loki]
+    environment:
+      GF_SERVER_ROOT_URL: http://localhost:3001/
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Задайте пароль в monitoring/.env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/vacancies.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+
+networks:
+  app:
+    external: true
+    name: ${APP_NETWORK:-bd-lab_default}
+
+volumes:
+  metrics:
+  logs:
+  positions:
+  grafana:

@@ -1,3 +1,4 @@
+import { monitoring } from "@vacancies/observability";
 import express from "express";
 import cors from "cors";
 import path from "path";
@@ -8,6 +9,7 @@ import { env } from "./config/env";
 
 export function createApp() {
   const app = express();
+  monitoring(app, "gateway");
 
   app.use(
     cors({
@@ -15,8 +17,6 @@ export function createApp() {
       credentials: true,
     }),
   );
-
-  app.get("/health", (_req, res) => res.json({ status: "ok", service: "gateway" }));
 
   const openapiPath =
     process.env.OPENAPI_PATH ||
