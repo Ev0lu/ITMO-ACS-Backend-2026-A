@@ -1,0 +1,25 @@
+- name: Подготовить Ubuntu 24.04
+  hosts: vacancies
+  become: true
+  tasks:
+    - name: Определить установленные пакеты
+      ansible.builtin.package_facts:
+        manager: apt
+
+    # Docker CE и docker.io из Ubuntu нельзя устанавливать вместе.
+    - name: Установить Git, nginx, curl и Docker с Compose
+      ansible.builtin.apt:
+        name: "{{ ['git', 'nginx', 'curl', 'ca-certificates'] + docker_packages }}"
+        state: present
+        update_cache: true
+      vars:
+        docker_packages: >-
+          {{ ['docker-ce', 'docker-compose-plugin'] if 'docker-ce' in ansible_facts.packages
+             else ['docker.io', 'docker-compose-v2'] }}
+
+    - name: Запустить Docker и nginx и включить автозапуск
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop: [docker, nginx]
