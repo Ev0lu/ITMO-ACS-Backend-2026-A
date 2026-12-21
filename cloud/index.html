@@ -546,28 +546,28 @@
 Базы и очередь размещены в Kubernetes с локальными томами. Такая схема позволяет восстановить отдельный под, но не переживёт потерю диска или зоны.</p>
 <h2 id="_1">Уже созданный стенд</h2>
 <p>Включите ВМ в Yandex Cloud. Со своего компьютера откройте туннель. Окно терминала оставьте открытым.</p>
-<div class="highlight"><pre><span></span><code>ssh<span class="w"> </span>-L<span class="w"> </span><span class="m">3080</span>:127.0.0.1:3080<span class="w"> </span>-L<span class="w"> </span><span class="m">3300</span>:127.0.0.1:3300<span class="w"> </span>bdlab@89.169.155.53
-</code></pre></div>
+<pre><code class="language-bash">ssh -L 3080:127.0.0.1:3080 -L 3300:127.0.0.1:3300 bdlab@89.169.155.53
+</code></pre>
 <p>На ВМ проверьте состояние. Когда кластер уже запущен, команды start пропустите.</p>
-<div class="highlight"><pre><span></span><code>k3d<span class="w"> </span>cluster<span class="w"> </span>list
-docker<span class="w"> </span>start<span class="w"> </span>k3d-bd-registry
-k3d<span class="w"> </span>cluster<span class="w"> </span>start<span class="w"> </span>bd-lab
-kubectl<span class="w"> </span>get<span class="w"> </span>all<span class="w"> </span>-n<span class="w"> </span>vacancies
-curl<span class="w"> </span>http://127.0.0.1:3080/health
-</code></pre></div>
+<pre><code class="language-bash">k3d cluster list
+docker start k3d-bd-registry
+k3d cluster start bd-lab
+kubectl get all -n vacancies
+curl http://127.0.0.1:3080/health
+</code></pre>
 <p><a href="http://localhost:3080/api-docs/">Swagger через SSH</a> подходит и для входа с тестовым паролем.
 <a href="http://89.169.155.53/api-docs/">Публичный Swagger</a> доступен по HTTP. Используйте публичный адрес только для чтения без авторизации.</p>
 <h2 id="_2">Новый пустой стенд</h2>
 <p>На Ubuntu с Docker, k3d и kubectl выполните команды из корня проекта от пользователя bdlab.</p>
-<div class="highlight"><pre><span></span><code>k3d<span class="w"> </span>registry<span class="w"> </span>create<span class="w"> </span>bd-registry<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:5000
-k3d<span class="w"> </span>cluster<span class="w"> </span>create<span class="w"> </span>bd-lab<span class="w"> </span>--api-port<span class="w"> </span><span class="m">127</span>.0.0.1:6443<span class="w"> </span>--registry-use<span class="w"> </span>k3d-bd-registry:5000<span class="w"> </span>-p<span class="w"> </span><span class="s1">'127.0.0.1:3080:80@loadbalancer'</span><span class="w"> </span>-p<span class="w"> </span><span class="s1">'127.0.0.1:3300:30300@server:0'</span><span class="w"> </span>--wait
-bash<span class="w"> </span>k8s/init.sh
-</code></pre></div>
+<pre><code class="language-bash">k3d registry create bd-registry -p 127.0.0.1:5000
+k3d cluster create bd-lab --api-port 127.0.0.1:6443 --registry-use k3d-bd-registry:5000 -p '127.0.0.1:3080:80@loadbalancer' -p '127.0.0.1:3300:30300@server:0' --wait
+bash k8s/init.sh
+</code></pre>
 <p>Скрипт один раз создаёт пароли и отдельного владельца для каждой из трёх баз. Повторный запуск остановится на существующем namespace.
 В конфигурации сайта nginx из ЛР4 укажите <code>proxy_pass http://127.0.0.1:3080;</code> внутри location /, затем проверьте и примените изменения.</p>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>nginx<span class="w"> </span>-t
-sudo<span class="w"> </span>systemctl<span class="w"> </span>reload<span class="w"> </span>nginx
-</code></pre></div>
+<pre><code class="language-bash">sudo nginx -t
+sudo systemctl reload nginx
+</code></pre>
 <h2 id="_3">Релиз</h2>
 <p>В <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/workflows/cloud.yml">GitHub Actions</a> настроены SSH_HOST, SSH_KNOWN_HOSTS и отдельный закрытый K8S_SSH_KEY. Новый сервер требует собственной пары ключей и проверенной записи known_hosts.
 Скопируйте k8s/release.sh в ~/k8s/ на ВМ. Публичный ключ в ~/.ssh/authorized_keys имеет префикс
@@ -578,11 +578,11 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>reload<span class="
 <li>release.sh получает apps.yaml по SHA, заменяет IMAGE_TAG и ждёт готовности каждого Deployment до 180 секунд. Затем проверяет версию /health и чтение вакансий.</li>
 </ol>
 <p>На работающем стенде для ручного отката одного сервиса сначала посмотрите историю. При предыдущей рабочей ревизии выполните undo и проверьте ответ. При первом деплое откатываться ещё некуда.</p>
-<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>rollout<span class="w"> </span><span class="nb">history</span><span class="w"> </span>deployment/gateway
-kubectl<span class="w"> </span>rollout<span class="w"> </span>undo<span class="w"> </span>deployment/gateway
-kubectl<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deployment/gateway
-curl<span class="w"> </span>http://127.0.0.1:3080/health
-</code></pre></div>
+<pre><code class="language-bash">kubectl rollout history deployment/gateway
+kubectl rollout undo deployment/gateway
+kubectl rollout status deployment/gateway
+curl http://127.0.0.1:3080/health
+</code></pre>
 <p>Откат Deployment не отменяет изменения в PostgreSQL. <a href="../monitoring/">Настройка мониторинга и HPA</a> выполняется после первого успешного релиза.</p>
 
 

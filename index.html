@@ -522,8 +522,8 @@
 Оба работают через один HTTP API. Внутри запросы обрабатывают четыре сервиса на Node.js.</p>
 <h2 id="_2">Первый запрос</h2>
 <p>После <a href="local/">локального запуска</a> запросите одну вакансию. Для поиска вход не нужен.</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span><span class="s1">'http://localhost:3000/api/v1/vacancies?limit=1'</span>
-</code></pre></div>
+<pre><code class="language-bash">curl 'http://localhost:3000/api/v1/vacancies?limit=1'
+</code></pre>
 <p>Ответ <strong>200 OK</strong> с пустым списком означает, что сервис работает, а объявлений пока нет.
 Чтобы добавить первое, запустите в <a href="https://www.postman.com/satellite-technologist-83056780-s-team/bd-lab-vacancies/documentation/36693889-2f057083-1323-466e-a2de-6d40fc975c0c">Postman</a> папку <strong>Vacancy</strong>. Она регистрирует работодателя и создаёт объявление.</p>
 <h2 id="_3">Что проверить дальше</h2>

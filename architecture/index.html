@@ -520,17 +520,8 @@
 
 
 <h1 id="_1">Как проходит запрос</h1>
-<pre class="mermaid"><code>flowchart TD
-  C[Клиент] --&gt; N[nginx на ВМ] --&gt; T[Traefik Ingress] --&gt; G[Gateway · 3000]
-  G --&gt; A[Auth · 3001]
-  G --&gt; P[Profile · 3002]
-  G --&gt; V[Vacancy · 3003]
-  A --&gt; AD[(auth_db)]
-  P --&gt; PD[(profile_db)]
-  V --&gt; VD[(vacancy_db)]
-  A -. user.registered .-&gt; Q[RabbitMQ]
-  Q -. profile.user-registered .-&gt; P
-  V -. vacancy.published .-&gt; Q</code></pre>
+<p><img alt="Запросы и события" src="../services.svg" /></p>
+<p><a href="../services.mmd">Исходник Mermaid</a></p>
 <p>Локально клиент сразу обращается к Gateway. В облаке только nginx принимает внешние запросы на порт 80.
 Внутри кластера по имени Service, например <code>profile-service:3002</code>, доступны только готовые поды.
 Profile и Vacancy также обращаются к Auth через внутренний API с сервисным токеном.</p>
@@ -568,14 +559,8 @@ Profile и Vacancy также обращаются к Auth через внутр
 <p>Все процессы читают PORT и NODE_ENV. Для трёх прикладных сервисов нужны DATABASE_URL,
 RABBITMQ_URL, ACCESS_TOKEN_SECRET и SERVICE_TOKEN. Строка подключения к базе у каждого своя.</p>
 <h2 id="postgresql">Таблицы PostgreSQL</h2>
-<pre class="mermaid"><code>erDiagram
-  users ||--o{ refresh_sessions : sessions
-  users ||..o| candidate_profiles : user_id
-  users ||..o{ resumes : user_id
-  resumes ||--o| resume_summaries : summary
-  resumes ||--o{ resume_skills : skills
-  skills ||--o{ resume_skills : resumes
-  companies ||--o{ vacancies : company_id</code></pre>
+<p><img alt="Связи таблиц" src="../data.svg" /></p>
+<p><a href="../data.mmd">Исходник Mermaid</a></p>
 <p><strong>auth_db</strong> хранит пользователей и сессии обновления, <strong>profile_db</strong> хранит профили, резюме,
 описания и навыки, <strong>vacancy_db</strong> хранит компании и вакансии. Пунктир показывает связь между базами
 по UUID пользователя. PostgreSQL не проверяет её внешним ключом между базами.</p>

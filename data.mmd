@@ -1,0 +1,8 @@
+erDiagram
+  users ||--o{ refresh_sessions : sessions
+  users ||..o| candidate_profiles : user_id
+  users ||..o{ resumes : user_id
+  resumes ||--o| resume_summaries : summary
+  resumes ||--o{ resume_skills : skills
+  skills ||--o{ resume_skills : resumes
+  companies ||--o{ vacancies : company_id

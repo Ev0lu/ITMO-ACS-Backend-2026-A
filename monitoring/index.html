@@ -444,6 +444,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Сравнение двух запусков
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -500,6 +511,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Сравнение двух запусков
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -524,22 +546,22 @@ Kubelet отдаёт нагрузку CPU и память через cAdvisor. A
 Четыре контейнера мониторинга делят сетевое пространство пода, поэтому в источниках Grafana указан localhost.
 Данные Prometheus лежат на PVC и хранятся сутки. Логи Loki на этом стенде временные.</p>
 <p>На новом кластере из корня проекта в namespace vacancies выполните один раз:</p>
-<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>grafana<span class="w"> </span>--from-literal<span class="o">=</span><span class="nv">GF_SECURITY_ADMIN_PASSWORD</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">18</span><span class="k">)</span><span class="s2">"</span>
-kubectl<span class="w"> </span>create<span class="w"> </span>configmap<span class="w"> </span>monitoring<span class="w"> </span>--from-file<span class="o">=</span>k8s/monitoring/
-kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>k8s/monitoring/stack.yaml
-kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>k8s/hpa.yaml
-</code></pre></div>
+<pre><code class="language-bash">kubectl create secret generic grafana --from-literal=GF_SECURITY_ADMIN_PASSWORD=&quot;$(openssl rand -hex 18)&quot;
+kubectl create configmap monitoring --from-file=k8s/monitoring/
+kubectl apply -f k8s/monitoring/stack.yaml
+kubectl apply -f k8s/hpa.yaml
+</code></pre>
 <p>Откройте <a href="http://localhost:3300/">Grafana</a> через <a href="../cloud/">SSH-туннель</a>. Логин admin.
 Пароль находится в Secret grafana, поле GF_SECURITY_ADMIN_PASSWORD. Для входа получите его на ВМ в приватном терминале, вне демонстрации экрана.</p>
-<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>secret<span class="w"> </span>grafana<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.data.GF_SECURITY_ADMIN_PASSWORD}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d
-</code></pre></div>
+<pre><code class="language-bash">kubectl get secret grafana -o jsonpath='{.data.GF_SECURITY_ADMIN_PASSWORD}' | base64 -d
+</code></pre>
 <h2 id="_3">Как проверить автоскейлинг</h2>
 <p>На ВМ в каталоге load-tests задайте профиль. Используйте только тестовый стенд.
 Отдельный пользователь создаётся для каждого запуска. Запись меняет город одного тестового профиля.</p>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>k6
-<span class="nv">PROFILE</span><span class="o">=</span>load<span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>k6
-<span class="nv">PROFILE</span><span class="o">=</span>spike<span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>k6
-</code></pre></div>
+<pre><code class="language-bash">docker compose run --rm k6
+PROFILE=load docker compose run --rm k6
+PROFILE=spike docker compose run --rm k6
+</code></pre>
 <table>
 <thead>
 <tr>
@@ -573,6 +595,19 @@ kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> <
 Если нагрузка держится выше цели, число реплик может вырасти с одной до трёх. Окно стабилизации при снижении — 45 секунд.
 Сопоставьте в Grafana ограничения CPU Auth с задержкой Gateway. Панель реплик показывает отвечающие на /metrics экземпляры.
 Нужное HPA число реплик видно в <code>kubectl describe hpa auth-service</code>.</p>
+<h2 id="_4">Сравнение двух запусков</h2>
+<p>Для одинаковой базовой нагрузки используйте <code>PROFILE=load docker compose run --rm k6</code> до и после настройки Auth. В исходной конфигурации без HPA установите в тестовом namespace лимит и запрос CPU по 100m. Верните рабочие значения перед включением HPA.</p>
+<pre><code class="language-bash">kubectl set resources deployment/auth-service --requests=cpu=100m --limits=cpu=100m
+kubectl rollout status deployment/auth-service
+# Здесь выполните первый запуск k6
+kubectl set resources deployment/auth-service --requests=cpu=150m --limits=cpu=700m
+kubectl rollout status deployment/auth-service
+kubectl apply -f k8s/hpa.yaml
+# Здесь повторите тот же запуск
+</code></pre>
+<p>HPA уже включён на сохранённой ВМ. Для демонстрации достаточно повторного запуска.
+Для дополнительной проверки укажите <code>VUS=50 RATE=40 PROFILE=load docker compose run --rm k6</code>. RATE меняет только профиль load.
+VUS задаёт начальный запас виртуальных пользователей. По умолчанию их 20, максимум 80.</p>
 
 
 
