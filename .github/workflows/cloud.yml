@@ -30,10 +30,10 @@ jobs:
           npx --yes newman@6 run postman/vacancies.postman_collection.json \
             -e postman/local.postman_environment.json --folder E2E
 
-      - name: Подключиться к закрытому реестру через SSH
+      - name: Настроить SSH для Kubernetes
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KEY: ${{ secrets.K8S_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh
@@ -43,10 +43,11 @@ jobs:
           echo "Host bd-lab" > ~/.ssh/config
           echo "  HostName $SSH_HOST" >> ~/.ssh/config
           echo "  User bdlab" >> ~/.ssh/config
-          ssh -fN -o ExitOnForwardFailure=yes -L 5000:127.0.0.1:5000 bd-lab
 
       - name: Отправить проверенные образы с номером коммита
         run: |
+          ssh -fN -o ExitOnForwardFailure=yes -L 5000:127.0.0.1:5000 bd-lab
+          curl -fsS http://127.0.0.1:5000/v2/
           for service in gateway auth-service profile-service vacancy-service; do
             image=127.0.0.1:5000/$service:$GITHUB_SHA
             docker tag "$(docker compose images -q "$service")" "$image"
@@ -54,13 +55,4 @@ jobs:
           done
 
       - name: Обновить четыре сервиса и проверить API
-        run: |
-          sed "s/IMAGE_TAG/$GITHUB_SHA/g" k8s/apps.yaml | ssh bd-lab 'kubectl -n vacancies apply -f -'
-          ssh bd-lab '
-            set -e
-            for service in auth-service profile-service vacancy-service gateway; do
-              kubectl -n vacancies rollout status deployment/$service --timeout=180s
-            done
-            curl -f http://127.0.0.1:3080/health
-            curl -f http://127.0.0.1:3080/api/v1/vacancies
-          '
+        run: ssh bd-lab "$GITHUB_SHA"
