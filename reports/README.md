@@ -23,6 +23,18 @@
 | ДЗ5 — очереди сообщений | [hw05-message-queues.md](hw05-message-queues.md) | реализовано |
 | ЛР3 — Docker | [lab03-docker.md](lab03-docker.md) | реализовано |
 
+## Блок 4. Облако, документация и производительность
+
+[Справочник проекта](https://ev0lu.github.io/ITMO-ACS-Backend-2026-A/) · [Postman](https://www.postman.com/satellite-technologist-83056780-s-team/bd-lab-vacancies/documentation/36693889-2f057083-1323-466e-a2de-6d40fc975c0c) · [Успешный выпуск в Kubernetes](https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50801895517)
+
+| Работа | Исходники | Отчёт |
+| --- | --- | --- |
+| ЛР7 | [Kubernetes](../k8s/) | [DOCX](ЛР7_Никифоров%20Максим_БР1.1.docx) · [PDF](../БР1.1/Никифоров%20Максим/labs/lab7/ЛР7_Никифоров%20Максим_БР1.1.pdf) |
+| ДЗ8 | [GitHub Actions](../.github/workflows/cloud.yml) | [DOCX](ДЗ8_Никифоров%20Максим_БР1.1.docx) · [PDF](../БР1.1/Никифоров%20Максим/homeworks/hw8/ДЗ8_Никифоров%20Максим_БР1.1.pdf) |
+| ДЗ9 | [Документация](../docs/) | [DOCX](ДЗ9_Никифоров%20Максим_БР1.1.docx) · [PDF](../БР1.1/Никифоров%20Максим/homeworks/hw9/ДЗ9_Никифоров%20Максим_БР1.1.pdf) |
+| ДЗ10 | [Профили k6](../load-tests/) | [DOCX](ДЗ10_Никифоров%20Максим_БР1.1.docx) · [PDF](../БР1.1/Никифоров%20Максим/homeworks/hw10/ДЗ10_Никифоров%20Максим_БР1.1.pdf) |
+| ЛР8 | [Grafana и HPA](../k8s/hpa.yaml) | [DOCX](ЛР8_Никифоров%20Максим_БР1.1.docx) · [PDF](../БР1.1/Никифоров%20Максим/labs/lab8/ЛР8_Никифоров%20Максим_БР1.1.pdf) |
+
 ## Артефакты
 
 | Артефакт | Путь |
