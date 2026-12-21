@@ -5,7 +5,7 @@
 
 Я проверил [деплой через GitHub Actions](https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50829310462) на K3s v1.37.4+k3s1. Swagger и список вакансий вернули HTTP 200. Newman выполнил 8 проверок без ошибок.
 
-Скриншоты и замеры в [предыдущей версии отчётов](https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/tree/bda237f/reports) относятся к k3d.
+[Отчёты и команды для защиты](https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/tree/bd_lab_7_8/reports)
 
 ## Как проходит запрос
 

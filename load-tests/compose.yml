@@ -8,5 +8,5 @@ services:
       BASE_URL: ${BASE_URL:-http://127.0.0.1:3080}
       PROFILE: ${PROFILE:-smoke}
       RATE: ${RATE:-50}
-      VUS: ${VUS:-20}
+      VUS: ${VUS:-40}
     command: run --quiet /test.js

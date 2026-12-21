@@ -40,68 +40,76 @@ ssh -N -L 3080:IP_TRAEFIK:80 -L 3300:IP_GRAFANA:3000 bdlab@IP_ВМ
 sudo k3s kubectl -n vacancies get secret grafana -o jsonpath='{.data.GF_SECURITY_ADMIN_PASSWORD}' | base64 -d
 ```
 
-## 3. Дать нагрузку
+## 3. Демонстрация за несколько минут
 
-На Mac с Docker Desktop при открытом туннеле выполните из корня проекта короткую проверку.
+Я запускал k6 в отдельном контейнере Docker на самой ВМ. Скрипт `run.sh` узнаёт внутренний IP Traefik через kubectl.
+Трафик проходит через Ingress, Gateway и микросервисы. Во время замера сервер и генератор делят два ядра.
+Время отклика не включает путь от ноутбука до облака. Для других лабораторных эти параметры не нужны.
 
-```bash
-docker run --rm -i -e BASE_URL=http://host.docker.internal:3080 -e PROFILE=smoke grafana/k6:1.6.1 run --quiet - <load-tests/test.js
-```
-
-Я получил 51 HTTP-запрос с учётом регистрации, 0 ошибок, p95 203 мс и p99 275 мс. Это проверка доступности стенда под небольшой нагрузкой. Полный эксперимент с изменением ресурсов описан ниже.
-
-Если k6 установлен непосредственно на Mac, выполните команды по очереди.
-Запросы идут с компьютера через SSH, Traefik и Gateway. Время ответа k6 включает сеть и туннель.
+**Первый терминал на ВМ.** Проверьте стенд и запустите наблюдение. Если HPA уже включён, повторять команду hpa не обязательно.
 
 ```bash
-export BASE_URL=http://127.0.0.1:3080
-PROFILE=smoke k6 run load-tests/test.js
-PROFILE=load k6 run load-tests/test.js
-PROFILE=spike k6 run load-tests/test.js
+cd ~/load-tests
+bash auth.sh hpa
+bash auth.sh status
+bash auth.sh watch
 ```
+
+**Второй терминал на ВМ.** Сначала проверьте три маршрута, затем подайте нагрузку.
+
+```bash
+cd ~/load-tests
+bash run.sh smoke
+bash run.sh load 50
+bash run.sh spike
+```
+
+Подождите до двух минут после пика. В первом терминале следите за TARGETS и REPLICAS.
+Остановите наблюдение сочетанием Ctrl+C. История событий доступна на ВМ.
+
+```bash
+sudo k3s kubectl -n vacancies describe hpa auth-service
+```
+
+В Grafana выберите последние 15 минут. Сравните «Запросы через Gateway», «Время ответа Gateway», «CPU по подам»,
+«Ограничение CPU · Auth» и «Отвечающие реплики». Последняя панель считает отвечающие на /metrics экземпляры.
+Обновление занимает несколько секунд. Желаемое число копий видно в HPA.
+
+## 4. Повторить сравнение
+
+Запускайте команды по одной. На слабом лимите k6 может вернуть код 99. Он означает нарушение заданного порога.
+Сохраните вывод и переходите к следующему шагу. Для возврата к рабочим настройкам в любой момент выполните `bash auth.sh hpa`.
+
+```bash
+cd ~/load-tests
+bash auth.sh baseline
+bash run.sh load 10
+bash run.sh load 50
+
+bash auth.sh tuned
+bash run.sh load 50
+
+bash auth.sh hpa
+bash run.sh load 50
+```
+
+| Режим | Копии Auth | Запрос CPU | Лимит CPU |
+| --- | --- | --- | --- |
+| baseline | 1 | 100m | 100m |
+| tuned | 1 | 150m | 700m |
+| hpa | от 1 до 3 | 150m на под | 700m на под |
+
+Метрика HPA — среднее использование CPU относительно запроса. Цель 65% от 150m равна 97,5m на под.
+Окно стабилизации при уменьшении числа копий составляет 45 секунд. Метрики и готовность новых подов обновляются с задержкой.
+
+## 5. Как читать k6
 
 | Профиль | Итерации в секунду | Время |
 | --- | --- | --- |
 | smoke | 5 | 10 с |
-| load | 50 | 90 с |
+| load | 50 по умолчанию | 90 с |
 | spike | 10 → 100 → 10 | 90 с, на пике 30 с |
 
-Каждый запуск регистрирует отдельного тестового пользователя. На 50 итераций приходятся 40 поисков, 5 обновлений профиля и 5 входов.
+Каждый запуск создаёт тестового кандидата. Из 50 итераций 40 выполняют поиск, 5 обновляют профиль и 5 проверяют вход.
 Цели p95/p99 в миллисекундах — 300/600 для поиска, 400/800 для записи и 500/1000 для входа.
-Доля HTTP-ошибок каждого пути меньше 1%. Пропущенных итераций быть не должно.
-
-На ВМ наблюдайте за числом подов. Для выхода нажмите Ctrl+C.
-
-```bash
-sudo k3s kubectl -n vacancies get hpa -w
-```
-
-HPA сравнивает средний расход CPU подов Auth с 65% от запроса 150m. Это 97,5m на под.
-Допускается от одной до трёх копий. Окно стабилизации при снижении — 45 секунд.
-В Grafana сопоставьте CPU отдельных подов, ограничения CPU, число отвечающих реплик, задержку и ошибки Gateway.
-Для просмотра логов выберите Loki и запрос `{container=~".+"}`.
-
-## 4. Сравнить лимиты
-
-В учебном кластере на ВМ временно оставьте одну копию Auth и задайте исходный лимит.
-
-```bash
-sudo k3s kubectl -n vacancies delete hpa auth-service --ignore-not-found
-sudo k3s kubectl -n vacancies scale deployment/auth-service --replicas=1
-sudo k3s kubectl -n vacancies set resources deployment/auth-service --requests=cpu=100m,memory=96Mi --limits=cpu=100m,memory=256Mi
-sudo k3s kubectl -n vacancies rollout status deployment/auth-service
-```
-
-Выполните load на Mac. Сохраните показатели. На ВМ верните рабочие ресурсы и повторите тот же load с одной репликой.
-
-```bash
-sudo k3s kubectl -n vacancies set resources deployment/auth-service --requests=cpu=150m,memory=96Mi --limits=cpu=700m,memory=256Mi
-sudo k3s kubectl -n vacancies rollout status deployment/auth-service
-```
-
-Включите HPA снова, дождитесь метрик CPU и запустите spike. Сравните результаты с предыдущими прогонами.
-
-```bash
-sudo k3s kubectl -n vacancies apply -f k8s/hpa.yaml
-sudo k3s kubectl -n vacancies describe hpa auth-service
-```
+Доля HTTP-ошибок каждого пути меньше 1%. Счётчик dropped_iterations показывает, сколько запланированных итераций k6 не начал.
