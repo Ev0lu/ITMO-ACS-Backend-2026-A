@@ -456,6 +456,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Создать базы и очередь">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Как устроены файлы
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -611,6 +628,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Создать базы и очередь">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Как устроены файлы
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -666,7 +700,7 @@
 <h1 id="7-8-k3s">ЛР7 и ДЗ8. K3s на одной ВМ</h1>
 <p>Я выбрал одну ВМ <code>bd-lab</code> в Yandex Cloud. K3s устанавливается прямо в Ubuntu.
 Одна машина управляет кластером и запускает поды. На ВМ уже установлен Docker. Флаг <a href="https://docs.k3s.io/advanced#using-docker-as-the-container-runtime">--docker</a> позволяет K3s использовать его через cri-dockerd. Так образы PostgreSQL, RabbitMQ и мониторинга занимают место на диске один раз.</p>
-<p>Я проверил <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50829310462">деплой через GitHub Actions</a> на K3s v1.37.4+k3s1. Swagger и список вакансий вернули HTTP 200. Newman выполнил 8 проверок без ошибок.</p>
+<p>Я проверил <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50852005391">деплой через GitHub Actions</a> на K3s v1.37.4+k3s1. Swagger и список вакансий вернули HTTP 200. Перед выпуском Newman выполнил 8 проверок E2E. После выпуска я запустил полную коллекцию через SSH. Все 36 проверок прошли.</p>
 <p><a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/tree/bd_lab_7_8/reports">Отчёты и команды для защиты</a></p>
 <h2 id="_1">Как проходит запрос</h2>
 <pre><code class="language-text">Пользователь → публичный IP ВМ, порт 80 → Traefik → gateway:3000
@@ -675,7 +709,7 @@
                                                    └── vacancy-service:3003 → vacancy_db
 </code></pre>
 <p><a href="https://docs.k3s.io/networking/networking-services">Встроенный ServiceLB</a> открывает порты Traefik на узле.
-Traefik читает правила Ingress из <code>k8s/apps.yaml</code>. Для запроса <code>GET /api/v1/vacancies</code>
+Traefik читает правила Ingress из <code>k8s/chart/templates/ingress.yaml</code>. Для запроса <code>GET /api/v1/vacancies</code>
 он выбирает Gateway. Gateway по имени <code>vacancy-service</code> обращается к сервису вакансий.
 Kubernetes направляет соединение одной из готовых копий сервиса. Внутренние порты БД и очереди наружу не опубликованы.</p>
 <h3 id="7">Что я упростил относительно ДЗ7</h3>
@@ -763,9 +797,54 @@ git pull --ff-only
 bash k8s/init.sh
 sudo k3s kubectl -n vacancies get pods,pvc
 </code></pre>
-<p><code>init.sh</code> создаёт namespace vacancies, генерирует пароли, применяет <code>storage.yaml</code> и создаёт три базы.
+<p><code>init.sh</code> создаёт namespace vacancies, генерирует пароли, применяет ConfigMap и оба StatefulSet, затем создаёт три базы.
 Запускайте его один раз. Если namespace уже есть, скрипт остановится до генерации новых паролей.
 После перезагрузки ВМ проверьте состояние подов и томов. Повторять установку не нужно.</p>
+<h3 id="_2">Как устроены файлы</h3>
+<p>Я разложил манифесты по назначению в <code>k8s/chart/</code>. Установку выполняет kubectl. Helm не требуется.
+<code>Chart.yaml</code> содержит только описание. В <code>values.yaml</code> я записал готовый ConfigMap, который применяют <code>init.sh</code> и <code>release.sh</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Файл в templates/</th>
+<th>Что в нём</th>
+<th>Когда применяется</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>postgres.yaml</code></td>
+<td>Service postgres, внутренний DNS postgres-pods, том postgres и StatefulSet</td>
+<td>При создании стенда</td>
+</tr>
+<tr>
+<td><code>rabbitmq.yaml</code></td>
+<td>Service rabbitmq, внутренний DNS rabbitmq-pods, том rabbitmq и StatefulSet</td>
+<td>При создании стенда</td>
+</tr>
+<tr>
+<td><code>service.yaml</code></td>
+<td>Четыре Service для приложения</td>
+<td>При выпуске</td>
+</tr>
+<tr>
+<td><code>deployment.yaml</code></td>
+<td>Четыре Deployment. Скрипт подставляет SHA в IMAGE_TAG</td>
+<td>При выпуске</td>
+</tr>
+<tr>
+<td><code>ingress.yaml</code></td>
+<td>Правила Traefik для /api, /api-docs и /health</td>
+<td>При выпуске</td>
+</tr>
+</tbody>
+</table>
+<p>При замене пода <code>postgres-0</code> получает прежний PVC <code>postgres</code>, а <code>rabbitmq-0</code> — PVC <code>rabbitmq</code>.
+У брокера я сохранил имя узла <code>rabbit@rabbitmq</code>, с которым он записал данные на диск. Имя <code>rabbitmq</code> внутри самого брокера ведёт на него же.
+Из микросервисов адреса остаются <code>postgres:5432</code> и <code>rabbitmq:5672</code>. Отдельные сервисы с <code>clusterIP: None</code> дают подам собственные DNS-имена.</p>
+<p>Каждый StatefulSet использует один заранее созданный PVC. Оставьте <code>replicas: 1</code>. Для нескольких копий нужны отдельные тома и репликация данных.
+На старой установке перед переходом сделайте резервную копию и дождитесь полной остановки старых подов базы и брокера. Одновременный запуск двух контроллеров с общим томом опасен для данных.
+При обычном выпуске приложение обновляется отдельно от хранилищ.</p>
 <h2 id="4-github-actions">4. Подключить GitHub Actions</h2>
 <p>При установке из репозитория запустите команды из его корня. На ВМ установите обработчик выпуска для отдельного SSH-ключа Actions. Если в <code>~/k8s</code> есть обработчик k3d, сохраните его копию перед заменой.</p>
 <pre><code class="language-bash">mkdir -p ~/k8s
@@ -784,12 +863,18 @@ sudo -n k3s kubectl get nodes
 <li>Runner собирает четыре образа, запускает тестовый Compose и выполняет E2E через Newman. При выключенной переменной выпуск на этом заканчивается.</li>
 <li>При включённой переменной runner отправляет образы с тегом SHA через SSH-туннель в реестр ВМ. Затем передаёт тот же SHA обработчику.</li>
 <li><code>release.sh</code> читает манифесты по SHA из публичного репозитория. Для каждой базы выполняется Job из <code>migration.yaml</code>. При ошибке миграции выпуск останавливается.</li>
-<li>Скрипт применяет <code>apps.yaml</code>, ждёт готовности четырёх Deployment и через Traefik проверяет версию Gateway и чтение вакансий.</li>
+<li>Скрипт применяет <code>service.yaml</code>, <code>deployment.yaml</code> и <code>ingress.yaml</code>, ждёт готовности четырёх Deployment и через Traefik проверяет версию Gateway и чтение вакансий.</li>
 </ol>
 <p>Если сборка нужного коммита уже прошла при выключенном деплое, после настройки ВМ повторите её через <strong>Re-run all jobs</strong>.
 Успешная сборка с пропущенными шагами SSH подтверждает только CI.</p>
 <h2 id="5">5. Показать на защите</h2>
-<p>На ВМ проверьте размещение подов, затем удалите одну копию Gateway и дождитесь её замены.</p>
+<p>На ВМ я проверил, что оба StatefulSet готовы, а постоянные тома подключены. Команды для проверки не изменяют данные.</p>
+<pre><code class="language-bash">sudo k3s kubectl -n vacancies get deploy,sts,pvc
+sudo k3s kubectl -n vacancies get pods,svc
+sudo k3s kubectl -n vacancies exec postgres-0 -- psql -U postgres -c &quot;SELECT datname FROM pg_database WHERE datname LIKE '%_db'&quot;
+sudo k3s kubectl -n vacancies exec rabbitmq-0 -- rabbitmqctl list_queues name messages consumers
+</code></pre>
+<p>Отдельно можно проверить восстановление Gateway. Для этого удалите одну копию и дождитесь её замены.</p>
 <pre><code class="language-bash">sudo k3s kubectl -n vacancies get all
 sudo k3s kubectl -n vacancies get pods -o wide
 sudo k3s kubectl -n vacancies delete pod -l app=gateway
