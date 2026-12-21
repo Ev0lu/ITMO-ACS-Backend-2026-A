@@ -5,11 +5,8 @@ on:
     paths:
       - services/**
       - api/**
-      - k8s/chart/values.yaml
-      - k8s/chart/templates/deployment.yaml
-      - k8s/chart/templates/service.yaml
-      - k8s/chart/templates/ingress.yaml
-      - k8s/migration.yaml
+      - k8s/chart/**
+      - k8s/storage/**
       - k8s/release.sh
       - docker-compose.yml
       - .github/workflows/cloud.yml
@@ -27,6 +24,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Проверить чарты Helm
+        run: |
+          helm lint k8s/storage
+          helm lint k8s/chart --set-string imageTag="$GITHUB_SHA"
+          helm template vacancies k8s/chart --set-string imageTag="$GITHUB_SHA" > /dev/null
 
       - name: Собрать приложение и запустить тестовый стенд
         run: |
@@ -69,6 +72,6 @@ jobs:
             docker push "$image"
           done
 
-      - name: Обновить четыре сервиса и проверить API
+      - name: Обновить приложение через Helm и проверить API
         if: vars.YC_DEPLOY == 'on'
         run: ssh bd-lab "$GITHUB_SHA"

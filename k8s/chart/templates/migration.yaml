@@ -1,0 +1,41 @@
+{{- range $index, $service := .Values.services }}
+{{- if $service.database }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate-{{ $service.database }}
+  annotations:
+    # Helm ждёт окончания каждой миграции до запуска новых подов.
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: {{ $index | quote }}
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 180
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels: {app: migration}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: "{{ $.Values.registry }}/{{ $service.name }}:{{ $.Values.imageTag }}"
+          command: ["node", "node_modules/typeorm/cli.js", "migration:run", "-d", "dist/data-source.js"]
+          # При первой установке ConfigMap ещё нет. Берём настройки из values.yaml.
+          env:
+            - name: NODE_ENV
+              value: {{ $.Values.settings.NODE_ENV | quote }}
+            - name: AUTH_SERVICE_URL
+              value: {{ $.Values.settings.AUTH_SERVICE_URL | quote }}
+          envFrom:
+            - secretRef: {name: backend}
+            - secretRef: {name: {{ $service.database }}-db}
+            {{- if eq $service.database "auth" }}
+            - secretRef: {name: auth-refresh}
+            {{- end }}
+{{- end }}
+{{- end }}

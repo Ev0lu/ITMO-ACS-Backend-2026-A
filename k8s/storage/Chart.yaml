@@ -1,0 +1,4 @@
+apiVersion: v2
+name: vacancies-storage
+description: PostgreSQL и RabbitMQ для сервиса вакансий
+version: 0.1.0

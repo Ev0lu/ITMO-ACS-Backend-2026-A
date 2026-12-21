@@ -1,136 +1,54 @@
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: gateway
-spec:
-  replicas: 1
-  selector:
-    matchLabels: {app: gateway}
-  template:
-    metadata:
-      labels: {app: gateway}
-    spec:
-      enableServiceLinks: false
-      automountServiceAccountToken: false
-      containers:
-        - name: api
-          image: 127.0.0.1:5000/gateway:IMAGE_TAG
-          ports:
-            - containerPort: 3000
-          envFrom:
-            - configMapRef: {name: settings}
-          env:
-            - {name: RELEASE, value: "IMAGE_TAG"}
-          readinessProbe:
-            httpGet: {path: /ready, port: 3000}
-            timeoutSeconds: 3
-            periodSeconds: 5
-          livenessProbe:
-            tcpSocket: {port: 3000}
-            initialDelaySeconds: 20
-          resources:
-            requests: {cpu: 100m, memory: 96Mi}
-            limits: {cpu: 500m, memory: 256Mi}
+{{- $tag := required "Укажи SHA через --set-string imageTag=..." .Values.imageTag }}
+{{- range .Values.services }}
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: auth-service
+  name: {{ .name }}
 spec:
-  # Количеством реплик Auth управляет HPA.
+  # Числом копий Auth управляет HPA.
+  {{- if ne .name "auth-service" }}
+  replicas: 1
+  {{- end }}
   selector:
-    matchLabels: {app: auth-service}
+    matchLabels: {app: {{ .name }}}
   template:
     metadata:
-      labels: {app: auth-service}
+      labels: {app: {{ .name }}}
     spec:
       enableServiceLinks: false
       automountServiceAccountToken: false
       containers:
         - name: api
-          image: 127.0.0.1:5000/auth-service:IMAGE_TAG
+          image: "{{ $.Values.registry }}/{{ .name }}:{{ $tag }}"
           ports:
-            - containerPort: 3001
+            - containerPort: {{ .port }}
           envFrom:
             - configMapRef: {name: settings}
+            {{- if .database }}
             - secretRef: {name: backend}
-            - secretRef: {name: auth-db}
+            - secretRef: {name: {{ .database }}-db}
+            {{- end }}
+            {{- if eq .name "auth-service" }}
             - secretRef: {name: auth-refresh}
+            {{- end }}
+          {{- if eq .name "gateway" }}
+          env:
+            - {name: RELEASE, value: {{ $tag | quote }}}
+          {{- end }}
           readinessProbe:
-            httpGet: {path: /ready, port: 3001}
+            httpGet: {path: /ready, port: {{ .port }}}
             timeoutSeconds: 3
             periodSeconds: 5
           livenessProbe:
-            tcpSocket: {port: 3001}
+            tcpSocket: {port: {{ .port }}}
             initialDelaySeconds: 20
           resources:
+            {{- if eq .name "auth-service" }}
             requests: {cpu: 150m, memory: 96Mi}
             limits: {cpu: 700m, memory: 256Mi}
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: profile-service
-spec:
-  replicas: 1
-  selector:
-    matchLabels: {app: profile-service}
-  template:
-    metadata:
-      labels: {app: profile-service}
-    spec:
-      enableServiceLinks: false
-      automountServiceAccountToken: false
-      containers:
-        - name: api
-          image: 127.0.0.1:5000/profile-service:IMAGE_TAG
-          ports:
-            - containerPort: 3002
-          envFrom:
-            - configMapRef: {name: settings}
-            - secretRef: {name: backend}
-            - secretRef: {name: profile-db}
-          readinessProbe:
-            httpGet: {path: /ready, port: 3002}
-            timeoutSeconds: 3
-            periodSeconds: 5
-          livenessProbe:
-            tcpSocket: {port: 3002}
-            initialDelaySeconds: 20
-          resources:
+            {{- else }}
             requests: {cpu: 100m, memory: 96Mi}
             limits: {cpu: 500m, memory: 256Mi}
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: vacancy-service
-spec:
-  replicas: 1
-  selector:
-    matchLabels: {app: vacancy-service}
-  template:
-    metadata:
-      labels: {app: vacancy-service}
-    spec:
-      enableServiceLinks: false
-      automountServiceAccountToken: false
-      containers:
-        - name: api
-          image: 127.0.0.1:5000/vacancy-service:IMAGE_TAG
-          ports:
-            - containerPort: 3003
-          envFrom:
-            - configMapRef: {name: settings}
-            - secretRef: {name: backend}
-            - secretRef: {name: vacancy-db}
-          readinessProbe:
-            httpGet: {path: /ready, port: 3003}
-            timeoutSeconds: 3
-            periodSeconds: 5
-          livenessProbe:
-            tcpSocket: {port: 3003}
-            initialDelaySeconds: 20
-          resources:
-            requests: {cpu: 100m, memory: 96Mi}
-            limits: {cpu: 500m, memory: 256Mi}
+            {{- end }}
+{{- end }}

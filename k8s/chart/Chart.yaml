@@ -1,5 +1,4 @@
-# Описание проекта. Для запуска через kubectl этот файл не нужен.
 apiVersion: v2
 name: vacancies
-description: Сервис поиска работы на K3s
-version: 0.1.0
+description: Gateway и три микросервиса поиска работы
+version: 0.2.0

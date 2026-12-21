@@ -1,9 +1,22 @@
-# Общие переменные для Job и микросервисов. Применяем как ConfigMap через kubectl.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: settings
-data:
+registry: "127.0.0.1:5000"
+# При выпуске GitHub Actions передаёт SHA коммита.
+imageTag: ""
+
+# Из этого списка Helm создаёт Deployment и Service для каждого приложения.
+services:
+  - name: gateway
+    port: 3000
+  - name: auth-service
+    port: 3001
+    database: auth
+  - name: profile-service
+    port: 3002
+    database: profile
+  - name: vacancy-service
+    port: 3003
+    database: vacancy
+
+settings:
   NODE_ENV: production
   AUTO_MIGRATE: "false"
   AUTH_SERVICE_URL: http://auth-service:3001

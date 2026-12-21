@@ -18,10 +18,8 @@ kube create secret generic backend \
   --from-literal=SERVICE_TOKEN="$token" \
   --from-literal=RABBITMQ_URL="amqp://app:$queue@rabbitmq:5672"
 
-kube apply -f k8s/chart/values.yaml
-kube apply -f k8s/chart/templates/postgres.yaml
-kube apply -f k8s/chart/templates/rabbitmq.yaml
-kube rollout status statefulset/postgres --timeout=180s
+# Хранилища обновляются отдельно от приложения.
+sudo helm --kubeconfig /etc/rancher/k3s/k3s.yaml install vacancies-storage k8s/storage -n vacancies --wait
 for service in auth profile vacancy; do
   password=$(openssl rand -hex 24)
   kube exec -i statefulset/postgres -- psql -U postgres -v ON_ERROR_STOP=1 <<SQL
@@ -33,4 +31,3 @@ SQL
   kube create secret generic "$service-db" \
     --from-literal=DATABASE_URL="postgres://$service:$password@postgres:5432/${service}_db"
 done
-kube rollout status statefulset/rabbitmq --timeout=180s
