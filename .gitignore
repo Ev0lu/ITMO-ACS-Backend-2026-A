@@ -9,3 +9,6 @@ coverage/
 *~
 *.bak
 .env
+
+site/
+.venv/

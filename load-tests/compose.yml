@@ -1,0 +1,10 @@
+services:
+  k6:
+    image: grafana/k6:1.6.1
+    network_mode: host
+    volumes:
+      - ./test.js:/test.js:ro
+    environment:
+      BASE_URL: ${BASE_URL:-http://127.0.0.1:3080}
+      PROFILE: ${PROFILE:-smoke}
+    command: run --quiet /test.js

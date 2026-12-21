@@ -1,0 +1,114 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: metrics
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: vacancies-metrics
+rules:
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [list, watch]
+  - apiGroups: [""]
+    resources: [nodes/metrics]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vacancies-metrics
+subjects:
+  - {kind: ServiceAccount, name: metrics, namespace: vacancies}
+roleRef: {kind: ClusterRole, name: vacancies-metrics, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pods
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pods
+subjects:
+  - {kind: ServiceAccount, name: metrics}
+roleRef: {kind: Role, name: pods, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+spec:
+  type: NodePort
+  selector: {app: monitoring}
+  ports:
+    - {port: 3000, nodePort: 30300}
+---
+# На одном узле все четыре процесса видят друг друга через localhost.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitoring
+spec:
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: monitoring}
+  template:
+    metadata:
+      labels: {app: monitoring}
+    spec:
+      serviceAccountName: metrics
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.10.0
+          args:
+            - --config.file=/config/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=1d
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: metrics, mountPath: /prometheus}
+        - name: grafana
+          image: grafana/grafana:12.4.3
+          envFrom:
+            - secretRef: {name: grafana}
+          env:
+            - {name: GF_USERS_ALLOW_SIGN_UP, value: "false"}
+            - {name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH, value: /etc/metrics/dashboards/dashboard.json}
+          volumeMounts:
+            - {name: config, subPath: sources.yml, mountPath: /etc/grafana/provisioning/datasources/sources.yml}
+            - {name: config, subPath: provider.yml, mountPath: /etc/grafana/provisioning/dashboards/provider.yml}
+            - {name: config, subPath: dashboard.json, mountPath: /etc/metrics/dashboards/dashboard.json}
+        - name: loki
+          image: grafana/loki:3.6.7
+          args: [-config.file=/etc/loki/local-config.yaml]
+        - name: alloy
+          image: grafana/alloy:v1.14.1
+          args: [run, /config/config.alloy, --storage.path=/tmp/alloy]
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: pod-logs, mountPath: /var/log/pods, readOnly: true}
+      securityContext:
+        fsGroup: 65534
+      volumes:
+        - name: config
+          configMap: {name: monitoring}
+        - name: metrics
+          persistentVolumeClaim: {claimName: metrics}
+        - name: pod-logs
+          hostPath: {path: /var/log/pods}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: metrics
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}

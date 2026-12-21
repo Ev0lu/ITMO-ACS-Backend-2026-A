@@ -1,0 +1,29 @@
+site_name: Вакансии · документация
+site_url: https://ev0lu.github.io/ITMO-ACS-Backend-2026-A/
+repo_url: https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/tree/bd_lab_7_8
+edit_uri: ""
+theme:
+  name: material
+  language: ru
+  palette:
+    primary: teal
+    accent: deep orange
+  features: [content.code.copy]
+plugins:
+  - search
+  - swagger-ui-tag:
+      supportedSubmitMethods: []
+markdown_extensions:
+  - tables
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+nav:
+  - Обзор: index.md
+  - Архитектура и данные: architecture.md
+  - Запуск на компьютере: local.md
+  - API и Postman: api.md
+  - Kubernetes и CI/CD: cloud.md
+  - Нагрузка и мониторинг: monitoring.md
