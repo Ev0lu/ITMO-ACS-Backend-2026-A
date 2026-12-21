@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#kubernetes-cicd" class="md-skip">
+        <a href="#7-8-k3s" class="md-skip">
           Перейти к содержанию
         </a>
       
@@ -401,7 +401,35 @@
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Уже созданный стенд
+        Как проходит запрос
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Как проходит запрос">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Что я упростил относительно ДЗ7
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Подготовить ВМ
       
     </span>
   </a>
@@ -409,10 +437,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#2-k3s" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Новый пустой стенд
+        2. Установить K3s один раз
       
     </span>
   </a>
@@ -420,10 +448,43 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_3" class="md-nav__link">
+  <a href="#3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Релиз
+        3. Создать базы и очередь
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-github-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Подключить GitHub Actions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Показать на защите
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Остановить стенд
       
     </span>
   </a>
@@ -495,7 +556,35 @@
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Уже созданный стенд
+        Как проходит запрос
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Как проходит запрос">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Что я упростил относительно ДЗ7
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Подготовить ВМ
       
     </span>
   </a>
@@ -503,10 +592,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#2-k3s" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Новый пустой стенд
+        2. Установить K3s один раз
       
     </span>
   </a>
@@ -514,10 +603,43 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_3" class="md-nav__link">
+  <a href="#3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Релиз
+        3. Создать базы и очередь
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-github-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Подключить GitHub Actions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Показать на защите
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Остановить стенд
       
     </span>
   </a>
@@ -541,49 +663,151 @@
 
 
 
-<h1 id="kubernetes-cicd">Kubernetes и CI/CD</h1>
-<p>На учебной ВМ bd-lab работают Docker, k3d, kubectl и nginx. Кластер называется bd-lab, namespace — vacancies.
-Базы и очередь размещены в Kubernetes с локальными томами. Такая схема позволяет восстановить отдельный под, но не переживёт потерю диска или зоны.</p>
-<h2 id="_1">Уже созданный стенд</h2>
-<p>Включите ВМ в Yandex Cloud. Со своего компьютера откройте туннель. Окно терминала оставьте открытым.</p>
-<pre><code class="language-bash">ssh -L 3080:127.0.0.1:3080 -L 3300:127.0.0.1:3300 bdlab@89.169.155.53
+<h1 id="7-8-k3s">ЛР7 и ДЗ8. K3s на одной ВМ</h1>
+<p>Я выбрал одну ВМ <code>bd-lab</code> в Yandex Cloud. K3s устанавливается прямо в Ubuntu.
+Одна машина управляет кластером и запускает поды. На ВМ уже установлен Docker. Флаг <a href="https://docs.k3s.io/advanced#using-docker-as-the-container-runtime">--docker</a> позволяет K3s использовать его через cri-dockerd. Так образы PostgreSQL, RabbitMQ и мониторинга занимают место на диске один раз.</p>
+<p>Я проверил <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50829310462">деплой через GitHub Actions</a> на K3s v1.37.4+k3s1. Swagger и список вакансий вернули HTTP 200. Newman выполнил 8 проверок без ошибок.</p>
+<p><a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/tree/bd_lab_7_8/reports">Отчёты и команды для защиты</a></p>
+<h2 id="_1">Как проходит запрос</h2>
+<pre><code class="language-text">Пользователь → публичный IP ВМ, порт 80 → Traefik → gateway:3000
+                                                   ├── auth-service:3001    → auth_db
+                                                   ├── profile-service:3002 → profile_db
+                                                   └── vacancy-service:3003 → vacancy_db
 </code></pre>
-<p>На ВМ проверьте состояние. Когда кластер уже запущен, команды start пропустите.</p>
+<p><a href="https://docs.k3s.io/networking/networking-services">Встроенный ServiceLB</a> открывает порты Traefik на узле.
+Traefik читает правила Ingress из <code>k8s/apps.yaml</code>. Для запроса <code>GET /api/v1/vacancies</code>
+он выбирает Gateway. Gateway по имени <code>vacancy-service</code> обращается к сервису вакансий.
+Kubernetes направляет соединение одной из готовых копий сервиса. Внутренние порты БД и очереди наружу не опубликованы.</p>
+<h3 id="7">Что я упростил относительно ДЗ7</h3>
+<table>
+<thead>
+<tr>
+<th>Компонент</th>
+<th>Проект ДЗ7</th>
+<th>Учебный стенд</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Кластер и сеть</td>
+<td>Managed Kubernetes, несколько зон VPC</td>
+<td>K3s в существующей подсети одной ВМ</td>
+</tr>
+<tr>
+<td>Вход</td>
+<td>Облачный балансировщик</td>
+<td>Публичный IP и встроенный Traefik</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>Управляемый кластер с репликами</td>
+<td>Один PostgreSQL, три базы с отдельными владельцами</td>
+</tr>
+<tr>
+<td>RabbitMQ</td>
+<td>Кластер брокеров</td>
+<td>Один брокер</td>
+</tr>
+<tr>
+<td>Хранение</td>
+<td>Отдельные облачные ресурсы</td>
+<td>Том PostgreSQL и том RabbitMQ на диске ВМ</td>
+</tr>
+</tbody>
+</table>
+<p>Так я ограничил расходы на время лабораторной. Kubernetes заменяет упавший под.
+Постоянные тома сохраняют данные после замены пода. При отказе ВМ недоступны и приложение, и данные.
+Три копии Auth на одной машине делят её CPU. Они не обеспечивают доступность при отказе зоны.</p>
+<h2 id="1">1. Подготовить ВМ</h2>
+<p>Запуск ВМ платный. При развёртывании с нуля до подготовки сервера оставьте переменную GitHub Actions <code>YC_DEPLOY</code> выключенной.
+Проверьте адрес ВМ в Compute Cloud. Во входящих правилах сети нужны HTTP на 80 и SSH на 22 для администратора и CI.
+Порты Kubernetes API, реестра и Grafana из интернета открывать не нужно.</p>
+<p>На старой ВМ сначала проверьте, что работает. Выполняйте следующие команды остановки только для компонентов предыдущего стенда.
+Старые тома сохранятся. Новая установка K3s получит пустые базы, переноса данных из k3d здесь нет.</p>
 <pre><code class="language-bash">k3d cluster list
-docker start k3d-bd-registry
-k3d cluster start bd-lab
-kubectl get all -n vacancies
-curl http://127.0.0.1:3080/health
+docker ps
+df -h /
+k3d cluster stop bd-lab
+# В папке старого приложения остановите сервисы Compose, если они запущены.
+docker compose stop
+sudo systemctl disable --now nginx
 </code></pre>
-<p><a href="http://localhost:3080/api-docs/">Swagger через SSH</a> подходит и для входа с тестовым паролем.
-<a href="http://89.169.155.53/api-docs/">Публичный Swagger</a> доступен по HTTP. Используйте публичный адрес только для чтения без авторизации.</p>
-<h2 id="_2">Новый пустой стенд</h2>
-<p>На Ubuntu с Docker, k3d и kubectl выполните команды из корня проекта от пользователя bdlab.</p>
-<pre><code class="language-bash">k3d registry create bd-registry -p 127.0.0.1:5000
-k3d cluster create bd-lab --api-port 127.0.0.1:6443 --registry-use k3d-bd-registry:5000 -p '127.0.0.1:3080:80@loadbalancer' -p '127.0.0.1:3300:30300@server:0' --wait
+<p>На чистой Ubuntu этот блок пропустите. Для следующих шагов нужны Docker, curl, Git, OpenSSL и пользователь <code>bdlab</code> с sudo.
+Перед установкой убедитесь, что свободны порты 80, 443 и 6443. Не запускайте одновременно старый стенд и K3s.</p>
+<h2 id="2-k3s">2. Установить K3s один раз</h2>
+<p>На bd-lab я оставил уже существующий контейнер реестра <code>k3d-bd-registry</code>. Он работает отдельно от остановленного кластера k3d.
+Реестр слушает только 127.0.0.1:5000. GitHub Actions подключается к нему по SSH.
+Проверьте его командой <code>curl http://127.0.0.1:5000/v2/</code>. Исправный реестр возвращает <code>{}</code>.</p>
+<p>Только на новой ВМ без реестра выполните следующую команду.</p>
+<pre><code class="language-bash">docker run -d --name bd-registry --restart unless-stopped \
+  -p 127.0.0.1:5000:5000 -v bd-registry:/var/lib/registry registry:2
+</code></pre>
+<p>Установите K3s с Docker. Если включён UFW, разрешите внутренний трафик подов и сервисов из подсетей K3s.
+На bd-lab эти правила уже были настроены.</p>
+<pre><code class="language-bash">sudo ufw allow from 10.42.0.0/16
+sudo ufw allow from 10.43.0.0/16
+curl -fsSL https://get.k3s.io -o install-k3s.sh
+sudo sh install-k3s.sh server --docker
+sudo k3s kubectl get nodes
+sudo k3s kubectl -n kube-system get pods
+</code></pre>
+<p>Дождитесь статуса Ready у единственного узла и готовности Traefik и metrics-server.
+Во всех командах я указываю <code>k3s kubectl</code>, чтобы использовать клиент установленного K3s.</p>
+<h2 id="3">3. Создать базы и очередь</h2>
+<p>На bd-lab рабочая папка для этой лабы — <code>~/k8s</code>. Команды с путём <code>k8s/...</code> выполняйте из домашней папки. Прежняя рабочая копия ЛР6 осталась в отдельном каталоге.</p>
+<p>При развёртывании с нуля на ВМ перейдите в репозиторий. Перед переключением ветки проверьте <code>git status</code>.
+Если репозитория ещё нет, сначала выполните <code>git clone https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A.git</code>.</p>
+<pre><code class="language-bash">cd ~/ITMO-ACS-Backend-2026-A
+git checkout bd_lab_7_8
+git pull --ff-only
 bash k8s/init.sh
+sudo k3s kubectl -n vacancies get pods,pvc
 </code></pre>
-<p>Скрипт один раз создаёт пароли и отдельного владельца для каждой из трёх баз. Повторный запуск остановится на существующем namespace.
-В конфигурации сайта nginx из ЛР4 укажите <code>proxy_pass http://127.0.0.1:3080;</code> внутри location /, затем проверьте и примените изменения.</p>
-<pre><code class="language-bash">sudo nginx -t
-sudo systemctl reload nginx
+<p><code>init.sh</code> создаёт namespace vacancies, генерирует пароли, применяет <code>storage.yaml</code> и создаёт три базы.
+Запускайте его один раз. Если namespace уже есть, скрипт остановится до генерации новых паролей.
+После перезагрузки ВМ проверьте состояние подов и томов. Повторять установку не нужно.</p>
+<h2 id="4-github-actions">4. Подключить GitHub Actions</h2>
+<p>При установке из репозитория запустите команды из его корня. На ВМ установите обработчик выпуска для отдельного SSH-ключа Actions. Если в <code>~/k8s</code> есть обработчик k3d, сохраните его копию перед заменой.</p>
+<pre><code class="language-bash">mkdir -p ~/k8s
+cp -b k8s/release.sh ~/k8s/
+sudo -n k3s kubectl get nodes
 </code></pre>
-<h2 id="_3">Релиз</h2>
-<p>В <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/workflows/cloud.yml">GitHub Actions</a> настроены SSH_HOST, SSH_KNOWN_HOSTS и отдельный закрытый K8S_SSH_KEY. Новый сервер требует собственной пары ключей и проверенной записи known_hosts.
-Скопируйте k8s/release.sh в ~/k8s/ на ВМ. Публичный ключ в ~/.ssh/authorized_keys имеет префикс
-<code>restrict,port-forwarding,permitopen="127.0.0.1:5000",command="bash ~/k8s/release.sh"</code>.</p>
+<p>Последняя команда должна работать без запроса пароля. При изменении <code>release.sh</code> обновите копию на ВМ.
+Для ключа CI в <code>~/.ssh/authorized_keys</code> оставьте ограничение перед его публичной частью.</p>
+<pre><code class="language-text">restrict,port-forwarding,permitopen=&quot;127.0.0.1:5000&quot;,command=&quot;bash ~/k8s/release.sh&quot;
+</code></pre>
+<p>В GitHub → Settings → Secrets and variables → Actions проверьте <code>SSH_HOST</code>, <code>SSH_KNOWN_HOSTS</code> и <code>K8S_SSH_KEY</code>.
+Если IP изменился, сверьте ключ сервера через доверенный доступ и обновите адрес и запись known_hosts.
+Когда ВМ готова, задайте <strong>переменную</strong> <code>YC_DEPLOY</code> со значением <code>on</code>.</p>
 <ol>
-<li>Push в bd_lab_7_8 с изменением сервисов, API, apps.yaml, Compose или workflow запускает сборку.</li>
-<li>Newman выполняет E2E с временными БД на runner. После успеха четыре образа с тегом SHA попадают в реестр по SSH.</li>
-<li>release.sh получает apps.yaml по SHA, заменяет IMAGE_TAG и ждёт готовности каждого Deployment до 180 секунд. Затем проверяет версию /health и чтение вакансий.</li>
+<li>Push с изменениями приложения, API, Compose, манифеста приложения, миграций, обработчика или workflow в <code>bd_lab_7_8</code> запускает <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/workflows/cloud.yml">Actions</a>.</li>
+<li>Runner собирает четыре образа, запускает тестовый Compose и выполняет E2E через Newman. При выключенной переменной выпуск на этом заканчивается.</li>
+<li>При включённой переменной runner отправляет образы с тегом SHA через SSH-туннель в реестр ВМ. Затем передаёт тот же SHA обработчику.</li>
+<li><code>release.sh</code> читает манифесты по SHA из публичного репозитория. Для каждой базы выполняется Job из <code>migration.yaml</code>. При ошибке миграции выпуск останавливается.</li>
+<li>Скрипт применяет <code>apps.yaml</code>, ждёт готовности четырёх Deployment и через Traefik проверяет версию Gateway и чтение вакансий.</li>
 </ol>
-<p>На работающем стенде для ручного отката одного сервиса сначала посмотрите историю. При предыдущей рабочей ревизии выполните undo и проверьте ответ. При первом деплое откатываться ещё некуда.</p>
-<pre><code class="language-bash">kubectl rollout history deployment/gateway
-kubectl rollout undo deployment/gateway
-kubectl rollout status deployment/gateway
-curl http://127.0.0.1:3080/health
+<p>Если сборка нужного коммита уже прошла при выключенном деплое, после настройки ВМ повторите её через <strong>Re-run all jobs</strong>.
+Успешная сборка с пропущенными шагами SSH подтверждает только CI.</p>
+<h2 id="5">5. Показать на защите</h2>
+<p>На ВМ проверьте размещение подов, затем удалите одну копию Gateway и дождитесь её замены.</p>
+<pre><code class="language-bash">sudo k3s kubectl -n vacancies get all
+sudo k3s kubectl -n vacancies get pods -o wide
+sudo k3s kubectl -n vacancies delete pod -l app=gateway
+sudo k3s kubectl -n vacancies rollout status deployment/gateway
+sudo k3s kubectl -n vacancies get pods -l app=gateway
 </code></pre>
-<p>Откат Deployment не отменяет изменения в PostgreSQL. <a href="../monitoring/">Настройка мониторинга и HPA</a> выполняется после первого успешного релиза.</p>
+<p>При одной копии возможен перерыв в работе. Сравните имена подов. С компьютера проверьте <code>http://&lt;IP&gt;/health</code>,
+<code>http://&lt;IP&gt;/api/v1/vacancies?limit=1</code> и <code>http://&lt;IP&gt;/api-docs/</code>. По открытому HTTP показывайте только чтение без авторизации.
+Для Postman и входа используйте <a href="../monitoring/">SSH-туннель</a>.</p>
+<p>После двух разных выпусков на тестовом стенде можно показать откат. Сравните поле version в /health до и после отката.</p>
+<pre><code class="language-bash">sudo k3s kubectl -n vacancies rollout history deployment/gateway
+sudo k3s kubectl -n vacancies rollout undo deployment/gateway
+sudo k3s kubectl -n vacancies rollout status deployment/gateway
+</code></pre>
+<p>Откат меняет только Gateway. Миграции БД остаются. Для возврата к текущей версии повторите успешный выпуск.</p>
+<h2 id="6">6. Остановить стенд</h2>
+<p>Установите <code>YC_DEPLOY</code> в <code>off</code>. В Yandex Cloud → Compute Cloud → Виртуальные машины выберите <code>bd-lab</code> → Остановить.
+Проверьте статус STOPPED. Диски сохраняются и продолжают тарифицироваться. При следующем запуске проверьте IP, реестр, K3s и готовность подов.</p>
 
 
 

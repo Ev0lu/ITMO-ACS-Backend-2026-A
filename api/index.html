@@ -270,14 +270,14 @@
 <article class="md-content__inner md-typeset">
 <h1 id="api-postman">API и Postman</h1>
 <p><a href="https://www.postman.com/satellite-technologist-83056780-s-team/bd-lab-vacancies/documentation/36693889-2f057083-1323-466e-a2de-6d40fc975c0c">Открыть справочник Postman</a> · <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/tree/bd_lab_7_8/postman">Скачать коллекцию и окружения</a></p>
-<p>Импортируйте три JSON-файла из папки postman. Выберите <strong>local</strong> для localhost:3000 или <strong>cloud</strong> для <a href="../cloud/">туннеля</a> на localhost:3080.
+<p>Импортируйте три JSON-файла из папки postman. Выберите <strong>local</strong> для localhost:3000 или <strong>cloud</strong> для <a href="../monitoring/">туннеля</a> на localhost:3080.
 Запускайте <strong>E2E</strong> целиком. Коллекция создаёт случайные email и пароль, сохраняет accessToken из ответа, передаёт Bearer JWT и подставляет resumeId.
 Проверка удаляет тестовое резюме и завершает сессию. Тестовые учётные записи остаются в БД.</p>
 <p>Папка <strong>Ошибки</strong> идёт после <strong>Vacancy</strong>. Она использует токен работодателя для проверки ответа 403.
 Отсутствие токена даёт 401, обращение к удалённому резюме даёт 404. В каждом запросе сохранён пример ответа.</p>
 <h2 id="_1">Публичный контракт</h2>
 <p>На этой странице спецификация доступна для чтения. Для отправки запроса откройте
-<a href="http://localhost:3000/api-docs/">Swagger на Gateway</a>, выберите GET /api/v1/vacancies → Try it out → Execute.
+<a href="http://89.169.155.53/api-docs/">Swagger в облаке</a> или <a href="http://localhost:3000/api-docs/">локальный Swagger</a>, выберите GET /api/v1/vacancies → Try it out → Execute.
 Для закрытых методов получите access_token через вход, нажмите Authorize и вставьте токен без слова Bearer.</p>
 <p><iframe class="swagger-ui-iframe" frameborder="0" id="c118bd63" onload="this.style.display = 'block'; this.style.overflow = 'hidden'; this.style.width = '100%';" src="swagger-c118bd63.html" style="display:none;" width="100%"></iframe></p>
 <h2 id="_2">Внутренние методы</h2>
