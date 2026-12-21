@@ -1,14 +1,4 @@
 apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: settings
-data:
-  NODE_ENV: production
-  AUTH_SERVICE_URL: http://auth-service:3001
-  PROFILE_SERVICE_URL: http://profile-service:3002
-  VACANCY_SERVICE_URL: http://vacancy-service:3003
----
-apiVersion: v1
 kind: Service
 metadata:
   name: gateway
@@ -23,6 +13,7 @@ kind: Deployment
 metadata:
   name: gateway
 spec:
+  replicas: 1
   selector:
     matchLabels: {app: gateway}
   template:
@@ -30,9 +21,10 @@ spec:
       labels: {app: gateway}
     spec:
       enableServiceLinks: false
+      automountServiceAccountToken: false
       containers:
         - name: api
-          image: k3d-bd-registry:5000/gateway:IMAGE_TAG
+          image: 127.0.0.1:5000/gateway:IMAGE_TAG
           ports:
             - containerPort: 3000
           envFrom:
@@ -40,7 +32,7 @@ spec:
           env:
             - {name: RELEASE, value: "IMAGE_TAG"}
           readinessProbe:
-            httpGet: {path: /health, port: 3000}
+            httpGet: {path: /ready, port: 3000}
             timeoutSeconds: 3
             periodSeconds: 5
           livenessProbe:
@@ -65,6 +57,7 @@ kind: Deployment
 metadata:
   name: auth-service
 spec:
+  # Количеством реплик Auth управляет HPA.
   selector:
     matchLabels: {app: auth-service}
   template:
@@ -72,9 +65,10 @@ spec:
       labels: {app: auth-service}
     spec:
       enableServiceLinks: false
+      automountServiceAccountToken: false
       containers:
         - name: api
-          image: k3d-bd-registry:5000/auth-service:IMAGE_TAG
+          image: 127.0.0.1:5000/auth-service:IMAGE_TAG
           ports:
             - containerPort: 3001
           envFrom:
@@ -83,7 +77,7 @@ spec:
             - secretRef: {name: auth-db}
             - secretRef: {name: auth-refresh}
           readinessProbe:
-            httpGet: {path: /health, port: 3001}
+            httpGet: {path: /ready, port: 3001}
             timeoutSeconds: 3
             periodSeconds: 5
           livenessProbe:
@@ -108,6 +102,7 @@ kind: Deployment
 metadata:
   name: profile-service
 spec:
+  replicas: 1
   selector:
     matchLabels: {app: profile-service}
   template:
@@ -115,9 +110,10 @@ spec:
       labels: {app: profile-service}
     spec:
       enableServiceLinks: false
+      automountServiceAccountToken: false
       containers:
         - name: api
-          image: k3d-bd-registry:5000/profile-service:IMAGE_TAG
+          image: 127.0.0.1:5000/profile-service:IMAGE_TAG
           ports:
             - containerPort: 3002
           envFrom:
@@ -125,7 +121,7 @@ spec:
             - secretRef: {name: backend}
             - secretRef: {name: profile-db}
           readinessProbe:
-            httpGet: {path: /health, port: 3002}
+            httpGet: {path: /ready, port: 3002}
             timeoutSeconds: 3
             periodSeconds: 5
           livenessProbe:
@@ -150,6 +146,7 @@ kind: Deployment
 metadata:
   name: vacancy-service
 spec:
+  replicas: 1
   selector:
     matchLabels: {app: vacancy-service}
   template:
@@ -157,9 +154,10 @@ spec:
       labels: {app: vacancy-service}
     spec:
       enableServiceLinks: false
+      automountServiceAccountToken: false
       containers:
         - name: api
-          image: k3d-bd-registry:5000/vacancy-service:IMAGE_TAG
+          image: 127.0.0.1:5000/vacancy-service:IMAGE_TAG
           ports:
             - containerPort: 3003
           envFrom:
@@ -167,7 +165,7 @@ spec:
             - secretRef: {name: backend}
             - secretRef: {name: vacancy-db}
           readinessProbe:
-            httpGet: {path: /health, port: 3003}
+            httpGet: {path: /ready, port: 3003}
             timeoutSeconds: 3
             periodSeconds: 5
           livenessProbe:

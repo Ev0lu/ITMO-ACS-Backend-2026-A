@@ -29,6 +29,12 @@ function monitoring(app, service, storage) {
     }
   });
 
+  // Для чтения вакансий очередь не требуется. Её проверяем в /health.
+  app.get("/ready", async (_req, res) => {
+    const ready = !storage || await checkDb(storage.databaseUrl);
+    res.sendStatus(ready ? 200 : 503);
+  });
+
   app.get("/health", async (_req, res) => {
     // Blackbox проверяет каждый сервис отдельно. У шлюза нет БД и очереди.
     if (!storage) return res.json({ service, status: "ok", version: process.env.RELEASE });

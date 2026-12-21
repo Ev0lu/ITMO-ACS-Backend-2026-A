@@ -1,16 +1,27 @@
 #!/bin/bash
-# Ключ Actions вызывает только этот файл. Принимаем полный SHA коммита.
+# GitHub Actions передаёт по SSH только SHA проверенного коммита.
 set -euo pipefail
 version=$SSH_ORIGINAL_COMMAND
 [[ $version =~ ^[0-9a-f]{40}$ ]]
-repo=https://raw.githubusercontent.com/Ev0lu/ITMO-ACS-Backend-2026-A
+repo="https://raw.githubusercontent.com/Ev0lu/ITMO-ACS-Backend-2026-A/$version/k8s"
 
-curl -fsS "$repo/$version/k8s/apps.yaml" |
-  sed "s/IMAGE_TAG/$version/g" |
-  kubectl -n vacancies apply -f -
+kube() {
+  sudo -n k3s kubectl -n vacancies "$@"
+}
 
-for service in auth-service profile-service vacancy-service gateway; do
-  kubectl -n vacancies rollout status deployment/$service --timeout=180s
+# Выполняем миграции один раз до запуска новых копий сервисов.
+migration=$(curl -fsS "$repo/migration.yaml")
+for db in auth profile vacancy; do
+  job=$(echo "$migration" | sed "s/DB_NAME/$db/g; s/IMAGE_TAG/$version/g" | kube create -f - -o name)
+  kube wait --for=condition=complete "$job" --timeout=200s
 done
-curl -fsS http://127.0.0.1:3080/health | grep "$version"
-curl -fsS http://127.0.0.1:3080/api/v1/vacancies
+
+curl -fsS "$repo/apps.yaml" | sed "s/IMAGE_TAG/$version/g" | kube apply -f -
+for service in auth-service profile-service vacancy-service gateway; do
+  kube rollout status deployment/$service --timeout=180s
+done
+
+# Проверяем путь через встроенный Traefik и версию Gateway.
+ip=$(sudo -n k3s kubectl -n kube-system get service traefik -o jsonpath='{.spec.clusterIP}')
+curl -fsS --retry 6 "http://$ip/health" | grep "$version"
+curl -fsS --retry 6 "http://$ip/api/v1/vacancies?limit=1"

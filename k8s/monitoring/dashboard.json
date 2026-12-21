@@ -203,8 +203,8 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(container_cpu_usage_seconds_total{id=\"/\"}[30s]))",
-          "legendFormat": "Ядра",
+          "expr": "sum by (instance) (rate(container_cpu_usage_seconds_total{id=\"/\"}[30s]))",
+          "legendFormat": "{{instance}}",
           "refId": "A"
         }
       ]
@@ -232,7 +232,7 @@
       "targets": [
         {
           "expr": "container_memory_working_set_bytes{id=\"/\"}",
-          "legendFormat": "Узел",
+          "legendFormat": "{{instance}}",
           "refId": "A"
         },
         {
@@ -244,7 +244,7 @@
     },
     {
       "id": 9,
-      "title": "Логи подов · vacancies",
+      "title": "Логи подов · K3s",
       "type": "logs",
       "datasource": {
         "type": "loki",
@@ -264,7 +264,7 @@
       },
       "targets": [
         {
-          "expr": "{job=\"vacancies\"}",
+          "expr": "{job=\"pods\"}",
           "legendFormat": "Логи",
           "refId": "A"
         }

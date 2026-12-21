@@ -2,7 +2,7 @@ name: Проверка и деплой в Kubernetes
 on:
   push:
     branches: [bd_lab_7_8]
-    paths: ['services/**', 'api/**', 'k8s/apps.yaml', 'docker-compose.yml', '.github/workflows/cloud.yml']
+    paths: ['services/**', 'api/**', 'k8s/apps.yaml', 'k8s/migration.yaml', 'k8s/release.sh', 'docker-compose.yml', '.github/workflows/cloud.yml']
 
 permissions:
   contents: read
@@ -10,6 +10,7 @@ concurrency: bd-lab-kubernetes
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/bd_lab_7_8' && !github.event.deleted
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -33,6 +34,7 @@ jobs:
             -e postman/local.postman_environment.json --folder E2E
 
       - name: Настроить SSH для Kubernetes
+        if: vars.YC_DEPLOY == 'on'
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_KEY: ${{ secrets.K8S_SSH_KEY }}
@@ -47,6 +49,7 @@ jobs:
           echo "  User bdlab" >> ~/.ssh/config
 
       - name: Отправить проверенные образы с номером коммита
+        if: vars.YC_DEPLOY == 'on'
         run: |
           ssh -fN -o ExitOnForwardFailure=yes -L 5000:127.0.0.1:5000 bd-lab
           curl -fsS http://127.0.0.1:5000/v2/
@@ -57,4 +60,5 @@ jobs:
           done
 
       - name: Обновить четыре сервиса и проверить API
+        if: vars.YC_DEPLOY == 'on'
         run: ssh bd-lab "$GITHUB_SHA"

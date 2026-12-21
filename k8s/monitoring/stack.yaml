@@ -9,10 +9,10 @@ metadata:
   name: vacancies-metrics
 rules:
   - apiGroups: [""]
-    resources: [nodes]
-    verbs: [list, watch]
+    resources: [nodes, pods]
+    verbs: [get, list, watch]
   - apiGroups: [""]
-    resources: [nodes/metrics]
+    resources: [nodes/metrics, pods/log]
     verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -23,34 +23,16 @@ subjects:
   - {kind: ServiceAccount, name: metrics, namespace: vacancies}
 roleRef: {kind: ClusterRole, name: vacancies-metrics, apiGroup: rbac.authorization.k8s.io}
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: pods
-rules:
-  - apiGroups: [""]
-    resources: [pods]
-    verbs: [list, watch]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: pods
-subjects:
-  - {kind: ServiceAccount, name: metrics}
-roleRef: {kind: Role, name: pods, apiGroup: rbac.authorization.k8s.io}
----
 apiVersion: v1
 kind: Service
 metadata:
   name: grafana
 spec:
-  type: NodePort
   selector: {app: monitoring}
   ports:
-    - {port: 3000, nodePort: 30300}
+    - port: 3000
 ---
-# На одном узле все четыре процесса видят друг друга через localhost.
+# В одном поде все четыре контейнера видят друг друга через localhost.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -93,7 +75,6 @@ spec:
           args: [run, /config/config.alloy, --storage.path=/tmp/alloy]
           volumeMounts:
             - {name: config, mountPath: /config}
-            - {name: pod-logs, mountPath: /var/log/pods, readOnly: true}
       securityContext:
         fsGroup: 65534
       volumes:
@@ -101,8 +82,6 @@ spec:
           configMap: {name: monitoring}
         - name: metrics
           persistentVolumeClaim: {claimName: metrics}
-        - name: pod-logs
-          hostPath: {path: /var/log/pods}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

@@ -1,37 +1,54 @@
-# Нагрузка и мониторинг
+# ЛР8. Мониторинг и нагрузка на K3s
 
-## Сбор метрик
+## 1. Подключить мониторинг на ВМ
 
-Prometheus находит поды по Kubernetes API и опрашивает /metrics у контейнеров api раз в 10 секунд.
-Kubelet отдаёт нагрузку CPU и память через cAdvisor. Alloy читает логи из /var/log/pods для namespace vacancies и отправляет их в Loki.
-Четыре контейнера мониторинга делят сетевое пространство пода, поэтому в источниках Grafana указан localhost.
-Данные Prometheus лежат на PVC и хранятся сутки. Логи Loki на этом стенде временные.
-
-На новом кластере из корня проекта в namespace vacancies выполните один раз:
+На bd-lab выполняйте команды из домашней папки, где лежит каталог `k8s`. При установке из Git используйте корень проекта. После первого выпуска выполните один раз на ВМ.
 
 ```bash
-kubectl create secret generic grafana --from-literal=GF_SECURITY_ADMIN_PASSWORD="$(openssl rand -hex 18)"
-kubectl create configmap monitoring --from-file=k8s/monitoring/
-kubectl apply -f k8s/monitoring/stack.yaml
-kubectl apply -f k8s/hpa.yaml
+sudo k3s kubectl -n vacancies create secret generic grafana --from-literal=GF_SECURITY_ADMIN_PASSWORD="$(openssl rand -hex 18)"
+sudo k3s kubectl -n vacancies create configmap monitoring --from-file=k8s/monitoring/
+sudo k3s kubectl -n vacancies apply -f k8s/monitoring/stack.yaml
+sudo k3s kubectl -n vacancies rollout status deployment/monitoring
+sudo k3s kubectl -n vacancies apply -f k8s/hpa.yaml
+sudo k3s kubectl top nodes
 ```
 
-Откройте [Grafana](http://localhost:3300/) через [SSH-туннель](cloud.md). Логин admin.
-Пароль находится в Secret grafana, поле GF_SECURITY_ADMIN_PASSWORD. Для входа получите его на ВМ в приватном терминале, вне демонстрации экрана.
+В одном поде работают четыре контейнера. Prometheus каждые 10 секунд получает метрики API и cAdvisor.
+Alloy получает логи контейнеров через API Kubernetes и отправляет их в Loki с метками pod и container. Grafana запрашивает данные у Prometheus и Loki через localhost.
+Метрики хранятся на томе сутки, логи Loki временные. Показатель HPA берётся отдельно из metrics-server.
+
+## 2. Открыть Grafana и API с Mac
+
+На ВМ посмотрите внутренние адреса сервисов в колонке CLUSTER-IP.
 
 ```bash
-kubectl get secret grafana -o jsonpath='{.data.GF_SECURITY_ADMIN_PASSWORD}' | base64 -d
+sudo k3s kubectl -n kube-system get svc traefik
+sudo k3s kubectl -n vacancies get svc grafana
 ```
 
-## Как проверить автоскейлинг
-
-На ВМ в каталоге load-tests задайте профиль. Используйте только тестовый стенд.
-Отдельный пользователь создаётся для каждого запуска. Запись меняет город одного тестового профиля.
+На Mac подставьте эти два IP и публичный адрес ВМ. Оставьте терминал открытым.
 
 ```bash
-docker compose run --rm k6
-PROFILE=load docker compose run --rm k6
-PROFILE=spike docker compose run --rm k6
+ssh -N -L 3080:IP_TRAEFIK:80 -L 3300:IP_GRAFANA:3000 bdlab@IP_ВМ
+```
+
+[Swagger](http://localhost:3080/api-docs/) и [Grafana](http://localhost:3300/) доступны через SSH.
+Логин Grafana — admin. Получите пароль в приватном терминале на ВМ до демонстрации экрана.
+
+```bash
+sudo k3s kubectl -n vacancies get secret grafana -o jsonpath='{.data.GF_SECURITY_ADMIN_PASSWORD}' | base64 -d
+```
+
+## 3. Дать нагрузку
+
+На Mac с установленным k6 из корня проекта выполните команды по очереди.
+Запросы идут с компьютера через SSH, Traefik и Gateway. Время ответа k6 включает сеть и туннель.
+
+```bash
+export BASE_URL=http://127.0.0.1:3080
+PROFILE=smoke k6 run load-tests/test.js
+PROFILE=load k6 run load-tests/test.js
+PROFILE=spike k6 run load-tests/test.js
 ```
 
 | Профиль | Итерации в секунду | Время |
@@ -40,29 +57,42 @@ PROFILE=spike docker compose run --rm k6
 | load | 50 | 90 с |
 | spike | 10 → 100 → 10 | 90 с, на пике 30 с |
 
-На 50 итераций в секунду приходятся 40 поисков, 5 обновлений профиля и 5 входов.
+Каждый запуск регистрирует отдельного тестового пользователя. На 50 итераций приходятся 40 поисков, 5 обновлений профиля и 5 входов.
 Цели p95/p99 в миллисекундах — 300/600 для поиска, 400/800 для записи и 500/1000 для входа.
 Доля HTTP-ошибок каждого пути меньше 1%. Пропущенных итераций быть не должно.
 
-Во втором терминале на ВМ запустите `kubectl get hpa -w`. HPA сравнивает средний расход CPU подов Auth с 65% от запроса 150m.
-Если нагрузка держится выше цели, число реплик может вырасти с одной до трёх. Окно стабилизации при снижении — 45 секунд.
-Сопоставьте в Grafana ограничения CPU Auth с задержкой Gateway. Панель реплик показывает отвечающие на /metrics экземпляры.
-Нужное HPA число реплик видно в `kubectl describe hpa auth-service`.
-
-## Сравнение двух запусков
-
-Для одинаковой базовой нагрузки используйте `PROFILE=load docker compose run --rm k6` до и после настройки Auth. В исходной конфигурации без HPA установите в тестовом namespace лимит и запрос CPU по 100m. Верните рабочие значения перед включением HPA.
+На ВМ наблюдайте за числом подов. Для выхода нажмите Ctrl+C.
 
 ```bash
-kubectl set resources deployment/auth-service --requests=cpu=100m --limits=cpu=100m
-kubectl rollout status deployment/auth-service
-# Здесь выполните первый запуск k6
-kubectl set resources deployment/auth-service --requests=cpu=150m --limits=cpu=700m
-kubectl rollout status deployment/auth-service
-kubectl apply -f k8s/hpa.yaml
-# Здесь повторите тот же запуск
+sudo k3s kubectl -n vacancies get hpa -w
 ```
 
-HPA уже включён на сохранённой ВМ. Для демонстрации достаточно повторного запуска.
-Для дополнительной проверки укажите `VUS=50 RATE=40 PROFILE=load docker compose run --rm k6`. RATE меняет только профиль load.
-VUS задаёт начальный запас виртуальных пользователей. По умолчанию их 20, максимум 80.
+HPA сравнивает средний расход CPU подов Auth с 65% от запроса 150m. Это 97,5m на под.
+Допускается от одной до трёх копий. Окно стабилизации при снижении — 45 секунд.
+В Grafana сопоставьте CPU отдельных подов, ограничения CPU, число отвечающих реплик, задержку и ошибки Gateway.
+Для просмотра логов выберите Loki и запрос `{job="pods"}`.
+
+## 4. Сравнить лимиты
+
+В учебном кластере на ВМ временно оставьте одну копию Auth и задайте исходный лимит.
+
+```bash
+sudo k3s kubectl -n vacancies delete hpa auth-service --ignore-not-found
+sudo k3s kubectl -n vacancies scale deployment/auth-service --replicas=1
+sudo k3s kubectl -n vacancies set resources deployment/auth-service --requests=cpu=100m,memory=96Mi --limits=cpu=100m,memory=256Mi
+sudo k3s kubectl -n vacancies rollout status deployment/auth-service
+```
+
+Выполните load на Mac. Сохраните показатели. На ВМ верните рабочие ресурсы и повторите тот же load с одной репликой.
+
+```bash
+sudo k3s kubectl -n vacancies set resources deployment/auth-service --requests=cpu=150m,memory=96Mi --limits=cpu=700m,memory=256Mi
+sudo k3s kubectl -n vacancies rollout status deployment/auth-service
+```
+
+Включите HPA снова, дождитесь метрик CPU и запустите spike. Сравните результаты с предыдущими прогонами.
+
+```bash
+sudo k3s kubectl -n vacancies apply -f k8s/hpa.yaml
+sudo k3s kubectl -n vacancies describe hpa auth-service
+```
