@@ -3,7 +3,9 @@
 Я выбрал одну ВМ `bd-lab` в Yandex Cloud. K3s устанавливается прямо в Ubuntu.
 Одна машина управляет кластером и запускает поды. На ВМ уже установлен Docker. Флаг [--docker](https://docs.k3s.io/advanced#using-docker-as-the-container-runtime) позволяет K3s использовать его через cri-dockerd. Так образы PostgreSQL, RabbitMQ и мониторинга занимают место на диске один раз.
 
-Это инструкция для следующего запуска. Скриншоты и замеры в [предыдущей версии отчётов](https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/tree/bda237f/reports) относятся к k3d.
+Я проверил [деплой через GitHub Actions](https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50829310462) на K3s v1.37.4+k3s1. Swagger и список вакансий вернули HTTP 200. Newman выполнил 8 проверок без ошибок.
+
+Скриншоты и замеры в [предыдущей версии отчётов](https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/tree/bda237f/reports) относятся к k3d.
 
 ## Как проходит запрос
 
@@ -35,7 +37,7 @@ Kubernetes направляет соединение одной из готов�
 
 ## 1. Подготовить ВМ
 
-Запуск ВМ платный. До подготовки сервера оставьте переменную GitHub Actions `YC_DEPLOY` выключенной.
+Запуск ВМ платный. При развёртывании с нуля до подготовки сервера оставьте переменную GitHub Actions `YC_DEPLOY` выключенной.
 Проверьте адрес ВМ в Compute Cloud. Во входящих правилах сети нужны HTTP на 80 и SSH на 22 для администратора и CI.
 Порты Kubernetes API, реестра и Grafana из интернета открывать не нужно.
 

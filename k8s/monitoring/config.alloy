@@ -1,3 +1,7 @@
+logging {
+  level = "warn"
+}
+
 discovery.kubernetes "pods" {
   role = "pod"
 }
@@ -20,7 +24,6 @@ loki.source.kubernetes "pods" {
 }
 
 loki.write "local" {
-  external_labels = { job = "pods" }
   endpoint {
     url = "http://localhost:3100/loki/api/v1/push"
   }
