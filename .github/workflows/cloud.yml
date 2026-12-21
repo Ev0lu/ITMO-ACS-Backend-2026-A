@@ -1,0 +1,66 @@
+name: Проверка и деплой в Kubernetes
+on:
+  push:
+    branches: [bd_lab_7_8]
+    paths: ['services/**', 'api/**', 'k8s/apps.yaml', 'docker-compose.yml', '.github/workflows/cloud.yml']
+
+permissions:
+  contents: read
+concurrency: bd-lab-kubernetes
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Собрать приложение и запустить тестовый стенд
+        run: |
+          echo 'POSTGRES_USER=app' > .env
+          echo 'RABBITMQ_USER=app' >> .env
+          for key in POSTGRES_PASSWORD RABBITMQ_PASSWORD ACCESS_TOKEN_SECRET REFRESH_TOKEN_SECRET SERVICE_TOKEN; do
+            echo "$key=$(openssl rand -hex 32)" >> .env
+          done
+          docker compose up -d --build --wait
+          curl -f --retry 8 --retry-connrefused --retry-delay 3 http://127.0.0.1:3000/api/v1/vacancies
+
+      - name: Проверить сценарий пользователя через Gateway
+        run: |
+          npx --yes newman@6 run postman/vacancies.postman_collection.json \
+            -e postman/local.postman_environment.json --folder E2E
+
+      - name: Подключиться к закрытому реестру через SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          echo "Host bd-lab" > ~/.ssh/config
+          echo "  HostName $SSH_HOST" >> ~/.ssh/config
+          echo "  User bdlab" >> ~/.ssh/config
+          ssh -fN -o ExitOnForwardFailure=yes -L 5000:127.0.0.1:5000 bd-lab
+
+      - name: Отправить проверенные образы с номером коммита
+        run: |
+          for service in gateway auth-service profile-service vacancy-service; do
+            image=127.0.0.1:5000/$service:$GITHUB_SHA
+            docker tag "$(docker compose images -q "$service")" "$image"
+            docker push "$image"
+          done
+
+      - name: Обновить четыре сервиса и проверить API
+        run: |
+          sed "s/IMAGE_TAG/$GITHUB_SHA/g" k8s/apps.yaml | ssh bd-lab 'kubectl -n vacancies apply -f -'
+          ssh bd-lab '
+            set -e
+            for service in auth-service profile-service vacancy-service gateway; do
+              kubectl -n vacancies rollout status deployment/$service --timeout=180s
+            done
+            curl -f http://127.0.0.1:3080/health
+            curl -f http://127.0.0.1:3080/api/v1/vacancies
+          '

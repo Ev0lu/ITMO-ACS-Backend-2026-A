@@ -31,7 +31,7 @@ function monitoring(app, service, storage) {
 
   app.get("/health", async (_req, res) => {
     // Blackbox проверяет каждый сервис отдельно. У шлюза нет БД и очереди.
-    if (!storage) return res.json({ service, status: "ok" });
+    if (!storage) return res.json({ service, status: "ok", version: process.env.RELEASE });
 
     const checks = await checkStorage(storage);
     const ok = Object.values(checks).every(Boolean);

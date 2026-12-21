@@ -1,0 +1,197 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: settings
+data:
+  NODE_ENV: production
+  AUTH_SERVICE_URL: http://auth-service:3001
+  PROFILE_SERVICE_URL: http://profile-service:3002
+  VACANCY_SERVICE_URL: http://vacancy-service:3003
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+spec:
+  selector: {app: gateway}
+  ports:
+    - port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+spec:
+  selector:
+    matchLabels: {app: gateway}
+  template:
+    metadata:
+      labels: {app: gateway}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: api
+          image: k3d-bd-registry:5000/gateway:IMAGE_TAG
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef: {name: settings}
+          env:
+            - {name: RELEASE, value: "IMAGE_TAG"}
+          readinessProbe:
+            httpGet: {path: /health, port: 3000}
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 3000}
+            initialDelaySeconds: 20
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+spec:
+  selector: {app: auth-service}
+  ports:
+    - port: 3001
+      targetPort: 3001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+spec:
+  selector:
+    matchLabels: {app: auth-service}
+  template:
+    metadata:
+      labels: {app: auth-service}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: api
+          image: k3d-bd-registry:5000/auth-service:IMAGE_TAG
+          ports:
+            - containerPort: 3001
+          envFrom:
+            - configMapRef: {name: settings}
+            - secretRef: {name: backend}
+            - secretRef: {name: auth-db}
+            - secretRef: {name: auth-refresh}
+          readinessProbe:
+            httpGet: {path: /health, port: 3001}
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 3001}
+            initialDelaySeconds: 20
+          resources:
+            requests: {cpu: 150m, memory: 96Mi}
+            limits: {cpu: 700m, memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile-service
+spec:
+  selector: {app: profile-service}
+  ports:
+    - port: 3002
+      targetPort: 3002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profile-service
+spec:
+  selector:
+    matchLabels: {app: profile-service}
+  template:
+    metadata:
+      labels: {app: profile-service}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: api
+          image: k3d-bd-registry:5000/profile-service:IMAGE_TAG
+          ports:
+            - containerPort: 3002
+          envFrom:
+            - configMapRef: {name: settings}
+            - secretRef: {name: backend}
+            - secretRef: {name: profile-db}
+          readinessProbe:
+            httpGet: {path: /health, port: 3002}
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 3002}
+            initialDelaySeconds: 20
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vacancy-service
+spec:
+  selector: {app: vacancy-service}
+  ports:
+    - port: 3003
+      targetPort: 3003
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vacancy-service
+spec:
+  selector:
+    matchLabels: {app: vacancy-service}
+  template:
+    metadata:
+      labels: {app: vacancy-service}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: api
+          image: k3d-bd-registry:5000/vacancy-service:IMAGE_TAG
+          ports:
+            - containerPort: 3003
+          envFrom:
+            - configMapRef: {name: settings}
+            - secretRef: {name: backend}
+            - secretRef: {name: vacancy-db}
+          readinessProbe:
+            httpGet: {path: /health, port: 3003}
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 3003}
+            initialDelaySeconds: 20
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vacancies
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: {service: {name: gateway, port: {number: 3000}}}
+          - path: /api-docs
+            pathType: Prefix
+            backend: {service: {name: gateway, port: {number: 3000}}}
+          - path: /health
+            pathType: Exact
+            backend: {service: {name: gateway, port: {number: 3000}}}

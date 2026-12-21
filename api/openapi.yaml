@@ -1,74 +1,102 @@
 openapi: 3.0.3
 info:
   title: Vacancies API
-  description: REST API для сайта поиска работы (Express + TypeORM) T
+  description: Поиск вакансий, регистрация и работа с резюме через Gateway. Для входа используйте POST /api/v1/auth/login.
   version: 1.0.0
 servers:
-  - url: http://localhost:3000
-    description: Local
-
+  - url: /
+    description: Текущий Gateway
 tags:
+  - name: gateway
+    description: Доступность шлюза
   - name: auth
+    description: Вход, сессии и учётная запись
   - name: profile
+    description: Профиль и резюме кандидата
   - name: vacancies
+    description: Публичный поиск
   - name: employer
-
+    description: Компания и публикация вакансий
 paths:
   /health:
     get:
-      summary: Health check
+      summary: Проверить Gateway
       responses:
-        "200":
+        '200':
           description: OK
-
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service:
+                    type: string
+                  status:
+                    type: string
+                  version:
+                    type: string
+              example:
+                service: gateway
+                status: ok
+        4XX:
+          description: Некорректный HTTP-запрос
+      tags:
+        - gateway
+      operationId: getHealth
+      security: []
   /api/v1/auth/register:
     post:
-      tags: [auth]
+      tags:
+        - auth
       summary: Регистрация
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RegisterRequest"
+              $ref: '#/components/schemas/RegisterRequest'
       responses:
-        "201":
+        '201':
           description: Created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthResponse"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      operationId: postAuthRegister
+      security: []
   /api/v1/auth/login:
     post:
-      tags: [auth]
+      tags:
+        - auth
       summary: Вход
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/LoginRequest"
+              $ref: '#/components/schemas/LoginRequest'
       responses:
-        "200":
+        '200':
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthResponse"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      operationId: postAuthLogin
+      security: []
   /api/v1/auth/refresh:
     post:
-      tags: [auth]
+      tags:
+        - auth
       summary: Обновить access token
       responses:
-        "200":
+        '200':
           description: OK
           content:
             application/json:
@@ -77,35 +105,45 @@ paths:
                 properties:
                   access_token:
                     type: string
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      operationId: postAuthRefresh
+      security:
+        - refreshCookie: []
   /api/v1/auth/logout:
     post:
-      tags: [auth]
+      tags:
+        - auth
       summary: Выход
       responses:
-        "204":
+        '204':
           description: No Content
-
+        4XX:
+          description: Некорректный HTTP-запрос
+      operationId: postAuthLogout
+      security:
+        - refreshCookie: []
   /api/v1/me:
     get:
-      tags: [profile]
+      tags:
+        - auth
       summary: Текущий пользователь
       security:
         - bearerAuth: []
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/User"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
+                $ref: '#/components/schemas/User'
+          description: Успешный ответ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      operationId: getMe
   /api/v1/me/profile:
     put:
-      tags: [profile]
+      tags:
+        - profile
       summary: Профиль кандидата
       security:
         - bearerAuth: []
@@ -113,24 +151,29 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CandidateProfileRequest"
+              $ref: '#/components/schemas/CandidateProfileRequest'
+        required: true
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CandidateProfile"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
+                $ref: '#/components/schemas/CandidateProfile'
+          description: Успешный ответ
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      operationId: putMeProfile
   /api/v1/me/resumes:
     get:
-      tags: [profile]
+      tags:
+        - profile
       summary: Список резюме
       security:
         - bearerAuth: []
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
@@ -139,9 +182,16 @@ paths:
                   items:
                     type: array
                     items:
-                      $ref: "#/components/schemas/ResumeDetails"
+                      $ref: '#/components/schemas/ResumeDetails'
+          description: Успешный ответ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: getMeResumes
     post:
-      tags: [profile]
+      tags:
+        - profile
       summary: Создать резюме
       security:
         - bearerAuth: []
@@ -149,99 +199,149 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ResumeBaseRequest"
+              $ref: '#/components/schemas/ResumeBaseRequest'
+        required: true
       responses:
-        "201":
+        '201':
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ResumeDetails"
-
+                $ref: '#/components/schemas/ResumeDetails'
+          description: Создано
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: postMeResumes
   /api/v1/me/resumes/{id}:
     get:
-      tags: [profile]
+      tags:
+        - profile
       summary: Получить резюме
       security:
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/UuidPath"
+        - $ref: '#/components/parameters/UuidPath'
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ResumeDetails"
-        "404":
-          $ref: "#/components/responses/NotFound"
+                $ref: '#/components/schemas/ResumeDetails'
+          description: Успешный ответ
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: getMeResumesId
     put:
-      tags: [profile]
+      tags:
+        - profile
       summary: Обновить резюме
       security:
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/UuidPath"
+        - $ref: '#/components/parameters/UuidPath'
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ResumeUpdateRequest"
+              $ref: '#/components/schemas/ResumeUpdateRequest'
+        required: true
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ResumeDetails"
+                $ref: '#/components/schemas/ResumeDetails'
+          description: Успешный ответ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: putMeResumesId
     delete:
-      tags: [profile]
+      tags:
+        - profile
       summary: Удалить резюме
       security:
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/UuidPath"
+        - $ref: '#/components/parameters/UuidPath'
       responses:
-        "204":
+        '204':
           description: No Content
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: deleteMeResumesId
   /api/v1/me/resumes/{id}/summary:
     put:
-      tags: [profile]
+      tags:
+        - profile
       summary: Создать или обновить summary резюме
       security:
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/UuidPath"
+        - $ref: '#/components/parameters/UuidPath'
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ResumeSummaryRequest"
+              $ref: '#/components/schemas/ResumeSummaryRequest'
+        required: true
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ResumeSummary"
+                $ref: '#/components/schemas/ResumeSummary'
+          description: Успешный ответ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: putMeResumesIdSummary
     delete:
-      tags: [profile]
+      tags:
+        - profile
       summary: Удалить summary резюме
       security:
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/UuidPath"
+        - $ref: '#/components/parameters/UuidPath'
       responses:
-        "204":
+        '204':
           description: No Content
-
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: deleteMeResumesIdSummary
   /api/v1/me/resumes/{id}/skills:
     get:
-      tags: [profile]
+      tags:
+        - profile
       summary: Список навыков резюме
       security:
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/UuidPath"
+        - $ref: '#/components/parameters/UuidPath'
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
@@ -250,21 +350,31 @@ paths:
                   items:
                     type: array
                     items:
-                      $ref: "#/components/schemas/Skill"
+                      $ref: '#/components/schemas/Skill'
+          description: Успешный ответ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: getMeResumesIdSkills
     put:
-      tags: [profile]
+      tags:
+        - profile
       summary: Заменить навыки резюме
       security:
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/UuidPath"
+        - $ref: '#/components/parameters/UuidPath'
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ResumeSkillsRequest"
+              $ref: '#/components/schemas/ResumeSkillsRequest'
+        required: true
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
@@ -273,11 +383,19 @@ paths:
                   items:
                     type: array
                     items:
-                      $ref: "#/components/schemas/Skill"
-
+                      $ref: '#/components/schemas/Skill'
+          description: Успешный ответ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: putMeResumesIdSkills
   /api/v1/vacancies:
     get:
-      tags: [vacancies]
+      tags:
+        - vacancies
       summary: Поиск опубликованных вакансий
       parameters:
         - name: industry
@@ -295,7 +413,7 @@ paths:
         - name: experience_level
           in: query
           schema:
-            $ref: "#/components/schemas/ExperienceLevel"
+            $ref: '#/components/schemas/ExperienceLevel'
         - name: location
           in: query
           schema:
@@ -303,7 +421,7 @@ paths:
         - name: employment_type
           in: query
           schema:
-            $ref: "#/components/schemas/EmploymentType"
+            $ref: '#/components/schemas/EmploymentType'
         - name: limit
           in: query
           schema:
@@ -315,7 +433,7 @@ paths:
             type: integer
             default: 0
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
@@ -324,26 +442,34 @@ paths:
                   items:
                     type: array
                     items:
-                      $ref: "#/components/schemas/Vacancy"
-
+                      $ref: '#/components/schemas/Vacancy'
+          description: Успешный ответ
+        4XX:
+          description: Некорректный HTTP-запрос
+      operationId: getVacancies
+      security: []
   /api/v1/vacancies/{id}:
     get:
-      tags: [vacancies]
+      tags:
+        - vacancies
       summary: Детали вакансии и компании
       parameters:
-        - $ref: "#/components/parameters/UuidPath"
+        - $ref: '#/components/parameters/UuidPath'
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/VacancyDetails"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
+                $ref: '#/components/schemas/VacancyDetails'
+          description: Успешный ответ
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: getVacanciesId
+      security: []
   /api/v1/employer/company:
     put:
-      tags: [employer]
+      tags:
+        - employer
       summary: Создать или обновить компанию
       security:
         - bearerAuth: []
@@ -351,22 +477,29 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CompanyRequest"
+              $ref: '#/components/schemas/CompanyRequest'
+        required: true
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Company"
-
+                $ref: '#/components/schemas/Company'
+          description: Успешный ответ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: putEmployerCompany
   /api/v1/employer/vacancies:
     get:
-      tags: [employer]
+      tags:
+        - employer
       summary: Вакансии работодателя
       security:
         - bearerAuth: []
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
@@ -375,9 +508,18 @@ paths:
                   items:
                     type: array
                     items:
-                      $ref: "#/components/schemas/Vacancy"
+                      $ref: '#/components/schemas/Vacancy'
+          description: Успешный ответ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: getEmployerVacancies
     post:
-      tags: [employer]
+      tags:
+        - employer
       summary: Создать вакансию
       security:
         - bearerAuth: []
@@ -385,41 +527,65 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/VacancyRequest"
+              $ref: '#/components/schemas/VacancyRequest'
+        required: true
       responses:
-        "201":
+        '201':
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Vacancy"
-
+                $ref: '#/components/schemas/Vacancy'
+          description: Создано
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postEmployerVacancies
   /api/v1/employer/vacancies/{id}:
     put:
-      tags: [employer]
+      tags:
+        - employer
       summary: Обновить вакансию
       security:
         - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/UuidPath"
+        - $ref: '#/components/parameters/UuidPath'
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/VacancyRequest"
+              $ref: '#/components/schemas/VacancyRequest'
+        required: true
       responses:
-        "200":
+        '200':
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Vacancy"
-
+                $ref: '#/components/schemas/Vacancy'
+          description: Успешный ответ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: putEmployerVacanciesId
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
   parameters:
     UuidPath:
       name: id
@@ -428,65 +594,89 @@ components:
       schema:
         type: string
         format: uuid
-
   responses:
     BadRequest:
       description: Bad Request
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
+          example:
+            error: invalid input
     Unauthorized:
       description: Unauthorized
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
+          example:
+            error: invalid credentials
     Forbidden:
       description: Forbidden
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
+          example:
+            error: forbidden
     NotFound:
       description: Not Found
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
+          example:
+            error: not found
     Conflict:
       description: Conflict
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
-
+            $ref: '#/components/schemas/Error'
+          example:
+            error: already exists
   schemas:
     Error:
       type: object
       properties:
         error:
           type: string
-
+      example:
+        error: not found
     UserRole:
       type: string
-      enum: [candidate, employer, admin]
-
+      enum:
+        - candidate
+        - employer
+        - admin
     ExperienceLevel:
       type: string
-      enum: [no_experience, junior, middle, senior, lead]
-
+      enum:
+        - no_experience
+        - junior
+        - middle
+        - senior
+        - lead
     EmploymentType:
       type: string
-      enum: [full_time, part_time, contract, internship, remote]
-
+      enum:
+        - full_time
+        - part_time
+        - contract
+        - internship
+        - remote
     VacancyStatus:
       type: string
-      enum: [draft, published, archived]
-
+      enum:
+        - draft
+        - published
+        - archived
     RegisterRequest:
       type: object
-      required: [email, password, full_name]
+      required:
+        - email
+        - password
+        - full_name
       properties:
         email:
           type: string
@@ -497,25 +687,35 @@ components:
         full_name:
           type: string
         role:
-          $ref: "#/components/schemas/UserRole"
-
+          type: string
+          enum:
+            - candidate
+            - employer
+      example:
+        email: demo@example.com
+        password: demo-only-2026
+        full_name: Иван Петров
+        role: candidate
     LoginRequest:
       type: object
-      required: [email, password]
+      required:
+        - email
+        - password
       properties:
         email:
           type: string
         password:
           type: string
-
+      example:
+        email: demo@example.com
+        password: demo-only-2026
     AuthResponse:
       type: object
       properties:
         access_token:
           type: string
         user:
-          $ref: "#/components/schemas/User"
-
+          $ref: '#/components/schemas/User'
     User:
       type: object
       properties:
@@ -525,26 +725,34 @@ components:
         email:
           type: string
         role:
-          $ref: "#/components/schemas/UserRole"
+          $ref: '#/components/schemas/UserRole'
         full_name:
           type: string
         created_at:
           type: string
           format: date-time
-
+      example:
+        id: 123e4567-e89b-12d3-a456-426614174000
+        role: candidate
+        email: demo@example.com
+        full_name: Иван Петров
     CandidateProfileRequest:
       type: object
       properties:
         city:
           type: string
+          nullable: true
         phone:
           type: string
+          nullable: true
         about:
           type: string
-
+          nullable: true
+      example:
+        city: Санкт-Петербург
     CandidateProfile:
       allOf:
-        - $ref: "#/components/schemas/CandidateProfileRequest"
+        - $ref: '#/components/schemas/CandidateProfileRequest'
         - type: object
           properties:
             id:
@@ -556,40 +764,49 @@ components:
             updated_at:
               type: string
               format: date-time
-
     ResumeBaseRequest:
       type: object
-      required: [title, experience_level]
+      required:
+        - title
+        - experience_level
       properties:
         title:
           type: string
         experience_level:
-          $ref: "#/components/schemas/ExperienceLevel"
-
+          $ref: '#/components/schemas/ExperienceLevel'
+      example: &id001
+        title: Backend-разработчик
+        experience_level: middle
     ResumeUpdateRequest:
       type: object
       properties:
         title:
           type: string
         experience_level:
-          $ref: "#/components/schemas/ExperienceLevel"
-
+          $ref: '#/components/schemas/ExperienceLevel'
+      example: *id001
     ResumeSummaryRequest:
       type: object
-      required: [content]
+      required:
+        - content
       properties:
         content:
           type: string
-
+      example:
+        content: Разрабатываю REST API
     ResumeSkillsRequest:
       type: object
-      required: [skills]
+      required:
+        - skills
       properties:
         skills:
           type: array
           items:
             type: string
-
+      example:
+        skills:
+          - Node.js
+          - SQL
     ResumeBase:
       type: object
       properties:
@@ -599,14 +816,13 @@ components:
         title:
           type: string
         experience_level:
-          $ref: "#/components/schemas/ExperienceLevel"
+          $ref: '#/components/schemas/ExperienceLevel'
         created_at:
           type: string
           format: date-time
         updated_at:
           type: string
           format: date-time
-
     ResumeSummary:
       type: object
       properties:
@@ -621,7 +837,6 @@ components:
         updated_at:
           type: string
           format: date-time
-
     Skill:
       type: object
       properties:
@@ -630,46 +845,58 @@ components:
           format: uuid
         name:
           type: string
-
     ResumeDetails:
       allOf:
-        - $ref: "#/components/schemas/ResumeBase"
+        - $ref: '#/components/schemas/ResumeBase'
         - type: object
           properties:
             summary:
               oneOf:
-                - $ref: "#/components/schemas/ResumeSummary"
-                - type: "null"
+                - $ref: '#/components/schemas/ResumeSummary'
+                - type: object
+                  nullable: true
+                  enum:
+                    - null
             skills:
               type: array
               items:
-                $ref: "#/components/schemas/Skill"
-
+                $ref: '#/components/schemas/Skill'
     CompanyRequest:
       type: object
-      required: [name, industry]
+      required:
+        - name
+        - industry
       properties:
         name:
           type: string
         description:
           type: string
+          nullable: true
         website:
           type: string
+          nullable: true
         industry:
           type: string
-
+      example:
+        name: Пример
+        industry: IT
     Company:
       allOf:
-        - $ref: "#/components/schemas/CompanyRequest"
+        - $ref: '#/components/schemas/CompanyRequest'
         - type: object
           properties:
             id:
               type: string
               format: uuid
-
     VacancyRequest:
       type: object
-      required: [title, description, requirements, industry, experience_level, employment_type]
+      required:
+        - title
+        - description
+        - requirements
+        - industry
+        - experience_level
+        - employment_type
       properties:
         title:
           type: string
@@ -681,20 +908,30 @@ components:
           type: string
         salary_from:
           type: integer
+          nullable: true
         salary_to:
           type: integer
+          nullable: true
         experience_level:
-          $ref: "#/components/schemas/ExperienceLevel"
+          $ref: '#/components/schemas/ExperienceLevel'
         location:
           type: string
+          nullable: true
         employment_type:
-          $ref: "#/components/schemas/EmploymentType"
+          $ref: '#/components/schemas/EmploymentType'
         status:
-          $ref: "#/components/schemas/VacancyStatus"
-
+          $ref: '#/components/schemas/VacancyStatus'
+      example: &id002
+        title: Backend-разработчик
+        experience_level: middle
+        description: Разработка API
+        industry: IT
+        requirements: Node.js
+        employment_type: remote
+        status: published
     Vacancy:
       allOf:
-        - $ref: "#/components/schemas/VacancyRequest"
+        - $ref: '#/components/schemas/VacancyRequest'
         - type: object
           properties:
             id:
@@ -709,11 +946,11 @@ components:
             updated_at:
               type: string
               format: date-time
-
+      example: *id002
     VacancyDetails:
       type: object
       properties:
         vacancy:
-          $ref: "#/components/schemas/Vacancy"
+          $ref: '#/components/schemas/Vacancy'
         company:
-          $ref: "#/components/schemas/Company"
+          $ref: '#/components/schemas/Company'
