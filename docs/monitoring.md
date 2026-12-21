@@ -48,3 +48,21 @@ PROFILE=spike docker compose run --rm k6
 Если нагрузка держится выше цели, число реплик может вырасти с одной до трёх. Окно стабилизации при снижении — 45 секунд.
 Сопоставьте в Grafana ограничения CPU Auth с задержкой Gateway. Панель реплик показывает отвечающие на /metrics экземпляры.
 Нужное HPA число реплик видно в `kubectl describe hpa auth-service`.
+
+## Сравнение двух запусков
+
+Для одинаковой базовой нагрузки используйте `PROFILE=load docker compose run --rm k6` до и после настройки Auth. В исходной конфигурации без HPA установите в тестовом namespace лимит и запрос CPU по 100m. Верните рабочие значения перед включением HPA.
+
+```bash
+kubectl set resources deployment/auth-service --requests=cpu=100m --limits=cpu=100m
+kubectl rollout status deployment/auth-service
+# Здесь выполните первый запуск k6
+kubectl set resources deployment/auth-service --requests=cpu=150m --limits=cpu=700m
+kubectl rollout status deployment/auth-service
+kubectl apply -f k8s/hpa.yaml
+# Здесь повторите тот же запуск
+```
+
+HPA уже включён на сохранённой ВМ. Для демонстрации достаточно повторного запуска.
+Для дополнительной проверки укажите `VUS=50 RATE=40 PROFILE=load docker compose run --rm k6`. RATE меняет только профиль load.
+VUS задаёт начальный запас виртуальных пользователей. По умолчанию их 20, максимум 80.

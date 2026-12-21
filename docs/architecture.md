@@ -1,18 +1,8 @@
 # Как проходит запрос
 
-```mermaid
-flowchart TD
-  C[Клиент] --> N[nginx на ВМ] --> T[Traefik Ingress] --> G[Gateway · 3000]
-  G --> A[Auth · 3001]
-  G --> P[Profile · 3002]
-  G --> V[Vacancy · 3003]
-  A --> AD[(auth_db)]
-  P --> PD[(profile_db)]
-  V --> VD[(vacancy_db)]
-  A -. user.registered .-> Q[RabbitMQ]
-  Q -. profile.user-registered .-> P
-  V -. vacancy.published .-> Q
-```
+![Запросы и события](services.svg)
+
+[Исходник Mermaid](services.mmd)
 
 Локально клиент сразу обращается к Gateway. В облаке только nginx принимает внешние запросы на порт 80.
 Внутри кластера по имени Service, например `profile-service:3002`, доступны только готовые поды.
@@ -30,16 +20,9 @@ RABBITMQ_URL, ACCESS_TOKEN_SECRET и SERVICE_TOKEN. Строка подключ�
 
 ## Таблицы PostgreSQL
 
-```mermaid
-erDiagram
-  users ||--o{ refresh_sessions : sessions
-  users ||..o| candidate_profiles : user_id
-  users ||..o{ resumes : user_id
-  resumes ||--o| resume_summaries : summary
-  resumes ||--o{ resume_skills : skills
-  skills ||--o{ resume_skills : resumes
-  companies ||--o{ vacancies : company_id
-```
+![Связи таблиц](data.svg)
+
+[Исходник Mermaid](data.mmd)
 
 **auth_db** хранит пользователей и сессии обновления, **profile_db** хранит профили, резюме,
 описания и навыки, **vacancy_db** хранит компании и вакансии. Пунктир показывает связь между базами

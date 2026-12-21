@@ -1,0 +1,11 @@
+flowchart TD
+  C[Клиент] --> N[nginx на ВМ] --> T[Traefik Ingress] --> G[Gateway · 3000]
+  G --> A[Auth · 3001]
+  G --> P[Profile · 3002]
+  G --> V[Vacancy · 3003]
+  A --> AD[(auth_db)]
+  P --> PD[(profile_db)]
+  V --> VD[(vacancy_db)]
+  A -.->|"user.registered"| Q[RabbitMQ]
+  Q -.->|"profile.user-registered"| P
+  V -.->|"vacancy.published"| Q

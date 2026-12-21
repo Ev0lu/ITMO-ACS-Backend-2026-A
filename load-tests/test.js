@@ -6,7 +6,7 @@ const api = (__ENV.BASE_URL || "http://localhost:3000") + "/api/v1";
 const json = { "Content-Type": "application/json" };
 const profiles = {
   smoke: { executor: "constant-arrival-rate", rate: 5, duration: "10s" },
-  load: { executor: "constant-arrival-rate", rate: 50, duration: "90s" },
+  load: { executor: "constant-arrival-rate", rate: Number(__ENV.RATE || 50), duration: "90s" },
   spike: {
     executor: "ramping-arrival-rate",
     startRate: 10,
@@ -25,7 +25,7 @@ if (!profile) throw new Error("Выберите smoke, load или spike");
 
 export const options = {
   scenarios: {
-    traffic: { ...profile, timeUnit: "1s", preAllocatedVUs: 20, maxVUs: 80 },
+    traffic: { ...profile, timeUnit: "1s", preAllocatedVUs: Number(__ENV.VUS || 20), maxVUs: 80 },
   },
   summaryTrendStats: ["avg", "p(95)", "p(99)"],
   thresholds: {

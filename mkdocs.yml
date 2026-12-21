@@ -15,11 +15,6 @@ plugins:
       supportedSubmitMethods: []
 markdown_extensions:
   - tables
-  - pymdownx.superfences:
-      custom_fences:
-        - name: mermaid
-          class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_code_format
 nav:
   - Обзор: index.md
   - Архитектура и данные: architecture.md
