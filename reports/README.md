@@ -25,7 +25,7 @@
 
 ## Блок 4. Облако, документация и производительность
 
-[Справочник проекта](https://ev0lu.github.io/ITMO-ACS-Backend-2026-A/) · [Postman](https://www.postman.com/satellite-technologist-83056780-s-team/bd-lab-vacancies/documentation/36693889-2f057083-1323-466e-a2de-6d40fc975c0c) · [Успешный выпуск в Kubernetes](https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50829310462)
+[Справочник проекта](https://ev0lu.github.io/ITMO-ACS-Backend-2026-A/) · [Postman](https://www.postman.com/satellite-technologist-83056780-s-team/bd-lab-vacancies/documentation/36693889-2f057083-1323-466e-a2de-6d40fc975c0c) · [Успешный выпуск в Kubernetes](https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50852005391)
 
 | Работа | Исходники | Отчёт |
 | --- | --- | --- |
