@@ -17,7 +17,7 @@
 ```
 
 [Встроенный ServiceLB](https://docs.k3s.io/networking/networking-services) открывает порты Traefik на узле.
-Traefik читает правила Ingress из `k8s/apps.yaml`. Для запроса `GET /api/v1/vacancies`
+Traefik читает правила Ingress из `k8s/chart/templates/ingress.yaml`. Для запроса `GET /api/v1/vacancies`
 он выбирает Gateway. Gateway по имени `vacancy-service` обращается к сервису вакансий.
 Kubernetes направляет соединение одной из готовых копий сервиса. Внутренние порты БД и очереди наружу не опубликованы.
 
@@ -100,9 +100,30 @@ bash k8s/init.sh
 sudo k3s kubectl -n vacancies get pods,pvc
 ```
 
-`init.sh` создаёт namespace vacancies, генерирует пароли, применяет `storage.yaml` и создаёт три базы.
+`init.sh` создаёт namespace vacancies, генерирует пароли, применяет ConfigMap и оба StatefulSet, затем создаёт три базы.
 Запускайте его один раз. Если namespace уже есть, скрипт остановится до генерации новых паролей.
 После перезагрузки ВМ проверьте состояние подов и томов. Повторять установку не нужно.
+
+### Как устроены файлы
+
+Я разложил манифесты по назначению в `k8s/chart/`. Установку выполняет kubectl. Helm не требуется.
+`Chart.yaml` содержит только описание. В `values.yaml` я записал готовый ConfigMap, который применяют `init.sh` и `release.sh`.
+
+| Файл в templates/ | Что в нём | Когда применяется |
+| --- | --- | --- |
+| `postgres.yaml` | Service postgres, внутренний DNS postgres-pods, том postgres и StatefulSet | При создании стенда |
+| `rabbitmq.yaml` | Service rabbitmq, внутренний DNS rabbitmq-pods, том rabbitmq и StatefulSet | При создании стенда |
+| `service.yaml` | Четыре Service для приложения | При выпуске |
+| `deployment.yaml` | Четыре Deployment. Скрипт подставляет SHA в IMAGE_TAG | При выпуске |
+| `ingress.yaml` | Правила Traefik для /api, /api-docs и /health | При выпуске |
+
+При замене пода `postgres-0` получает прежний PVC `postgres`, а `rabbitmq-0` — PVC `rabbitmq`.
+У брокера я сохранил имя узла `rabbit@rabbitmq`, с которым он записал данные на диск. Имя `rabbitmq` внутри самого брокера ведёт на него же.
+Из микросервисов адреса остаются `postgres:5432` и `rabbitmq:5672`. Отдельные сервисы с `clusterIP: None` дают подам собственные DNS-имена.
+
+Каждый StatefulSet использует один заранее созданный PVC. Оставьте `replicas: 1`. Для нескольких копий нужны отдельные тома и репликация данных.
+На старой установке перед переходом сделайте резервную копию и дождитесь полной остановки старых подов базы и брокера. Одновременный запуск двух контроллеров с общим томом опасен для данных.
+При обычном выпуске приложение обновляется отдельно от хранилищ.
 
 ## 4. Подключить GitHub Actions
 
@@ -129,14 +150,23 @@ restrict,port-forwarding,permitopen="127.0.0.1:5000",command="bash ~/k8s/release
 2. Runner собирает четыре образа, запускает тестовый Compose и выполняет E2E через Newman. При выключенной переменной выпуск на этом заканчивается.
 3. При включённой переменной runner отправляет образы с тегом SHA через SSH-туннель в реестр ВМ. Затем передаёт тот же SHA обработчику.
 4. `release.sh` читает манифесты по SHA из публичного репозитория. Для каждой базы выполняется Job из `migration.yaml`. При ошибке миграции выпуск останавливается.
-5. Скрипт применяет `apps.yaml`, ждёт готовности четырёх Deployment и через Traefik проверяет версию Gateway и чтение вакансий.
+5. Скрипт применяет `service.yaml`, `deployment.yaml` и `ingress.yaml`, ждёт готовности четырёх Deployment и через Traefik проверяет версию Gateway и чтение вакансий.
 
 Если сборка нужного коммита уже прошла при выключенном деплое, после настройки ВМ повторите её через **Re-run all jobs**.
 Успешная сборка с пропущенными шагами SSH подтверждает только CI.
 
 ## 5. Показать на защите
 
-На ВМ проверьте размещение подов, затем удалите одну копию Gateway и дождитесь её замены.
+На ВМ я проверил, что оба StatefulSet готовы, а постоянные тома подключены. Команды для проверки не изменяют данные.
+
+```bash
+sudo k3s kubectl -n vacancies get deploy,sts,pvc
+sudo k3s kubectl -n vacancies get pods,svc
+sudo k3s kubectl -n vacancies exec postgres-0 -- psql -U postgres -c "SELECT datname FROM pg_database WHERE datname LIKE '%_db'"
+sudo k3s kubectl -n vacancies exec rabbitmq-0 -- rabbitmqctl list_queues name messages consumers
+```
+
+Отдельно можно проверить восстановление Gateway. Для этого удалите одну копию и дождитесь её замены.
 
 ```bash
 sudo k3s kubectl -n vacancies get all

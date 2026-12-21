@@ -18,11 +18,13 @@ kube create secret generic backend \
   --from-literal=SERVICE_TOKEN="$token" \
   --from-literal=RABBITMQ_URL="amqp://app:$queue@rabbitmq:5672"
 
-kube apply -f k8s/storage.yaml
-kube rollout status deployment/postgres --timeout=180s
+kube apply -f k8s/chart/values.yaml
+kube apply -f k8s/chart/templates/postgres.yaml
+kube apply -f k8s/chart/templates/rabbitmq.yaml
+kube rollout status statefulset/postgres --timeout=180s
 for service in auth profile vacancy; do
   password=$(openssl rand -hex 24)
-  kube exec -i deployment/postgres -- psql -U postgres -v ON_ERROR_STOP=1 <<SQL
+  kube exec -i statefulset/postgres -- psql -U postgres -v ON_ERROR_STOP=1 <<SQL
 CREATE ROLE $service LOGIN PASSWORD '$password';
 CREATE DATABASE ${service}_db OWNER $service;
 REVOKE CONNECT ON DATABASE ${service}_db FROM PUBLIC;
@@ -31,4 +33,4 @@ SQL
   kube create secret generic "$service-db" \
     --from-literal=DATABASE_URL="postgres://$service:$password@postgres:5432/${service}_db"
 done
-kube rollout status deployment/rabbitmq --timeout=180s
+kube rollout status statefulset/rabbitmq --timeout=180s

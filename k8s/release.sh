@@ -9,6 +9,9 @@ kube() {
   sudo -n k3s kubectl -n vacancies "$@"
 }
 
+# Job и приложение используют один ConfigMap.
+kube apply -f "$repo/chart/values.yaml"
+
 # Выполняем миграции один раз до запуска новых копий сервисов.
 migration=$(curl -fsS "$repo/migration.yaml")
 for db in auth profile vacancy; do
@@ -16,7 +19,11 @@ for db in auth profile vacancy; do
   kube wait --for=condition=complete "$job" --timeout=200s
 done
 
-curl -fsS "$repo/apps.yaml" | sed "s/IMAGE_TAG/$version/g" | kube apply -f -
+# Тома и StatefulSet живут отдельно от выпуска приложения.
+templates="$repo/chart/templates"
+kube apply -f "$templates/service.yaml"
+curl -fsS "$templates/deployment.yaml" | sed "s/IMAGE_TAG/$version/g" | kube apply -f -
+kube apply -f "$templates/ingress.yaml"
 for service in auth-service profile-service vacancy-service gateway; do
   kube rollout status deployment/$service --timeout=180s
 done

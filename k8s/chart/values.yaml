@@ -1,0 +1,11 @@
+# Общие переменные для Job и микросервисов. Применяем как ConfigMap через kubectl.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: settings
+data:
+  NODE_ENV: production
+  AUTO_MIGRATE: "false"
+  AUTH_SERVICE_URL: http://auth-service:3001
+  PROFILE_SERVICE_URL: http://profile-service:3002
+  VACANCY_SERVICE_URL: http://vacancy-service:3003

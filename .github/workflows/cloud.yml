@@ -2,7 +2,17 @@ name: Проверка и деплой в Kubernetes
 on:
   push:
     branches: [bd_lab_7_8]
-    paths: ['services/**', 'api/**', 'k8s/apps.yaml', 'k8s/migration.yaml', 'k8s/release.sh', 'docker-compose.yml', '.github/workflows/cloud.yml']
+    paths:
+      - services/**
+      - api/**
+      - k8s/chart/values.yaml
+      - k8s/chart/templates/deployment.yaml
+      - k8s/chart/templates/service.yaml
+      - k8s/chart/templates/ingress.yaml
+      - k8s/migration.yaml
+      - k8s/release.sh
+      - docker-compose.yml
+      - .github/workflows/cloud.yml
 
 permissions:
   contents: read
