@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#7-8-k3s" class="md-skip">
+        <a href="#7-8-k3s-helm" class="md-skip">
           Перейти к содержанию
         </a>
       
@@ -437,10 +437,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-k3s" class="md-nav__link">
+  <a href="#2-k3s-helm" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Установить K3s один раз
+        2. Установить K3s и Helm один раз
       
     </span>
   </a>
@@ -451,19 +451,19 @@
   <a href="#3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Создать базы и очередь
+        3. Создать базы и очередь на пустом стенде
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. Создать базы и очередь">
+    <nav class="md-nav" aria-label="3. Создать базы и очередь на пустом стенде">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#helm" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Как устроены файлы
+        Как устроены два релиза Helm
       
     </span>
   </a>
@@ -609,10 +609,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-k3s" class="md-nav__link">
+  <a href="#2-k3s-helm" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Установить K3s один раз
+        2. Установить K3s и Helm один раз
       
     </span>
   </a>
@@ -623,19 +623,19 @@
   <a href="#3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Создать базы и очередь
+        3. Создать базы и очередь на пустом стенде
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. Создать базы и очередь">
+    <nav class="md-nav" aria-label="3. Создать базы и очередь на пустом стенде">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#helm" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Как устроены файлы
+        Как устроены два релиза Helm
       
     </span>
   </a>
@@ -697,10 +697,11 @@
 
 
 
-<h1 id="7-8-k3s">ЛР7 и ДЗ8. K3s на одной ВМ</h1>
+<h1 id="7-8-k3s-helm">ЛР7 и ДЗ8. K3s и Helm на одной ВМ</h1>
 <p>Я выбрал одну ВМ <code>bd-lab</code> в Yandex Cloud. K3s устанавливается прямо в Ubuntu.
 Одна машина управляет кластером и запускает поды. На ВМ уже установлен Docker. Флаг <a href="https://docs.k3s.io/advanced#using-docker-as-the-container-runtime">--docker</a> позволяет K3s использовать его через cri-dockerd. Так образы PostgreSQL, RabbitMQ и мониторинга занимают место на диске один раз.</p>
-<p>Я проверил <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50852005391">деплой через GitHub Actions</a> на K3s v1.37.4+k3s1. Swagger и список вакансий вернули HTTP 200. Перед выпуском Newman выполнил 8 проверок E2E. После выпуска я запустил полную коллекцию через SSH. Все 36 проверок прошли.</p>
+<p>Я установил два релиза Helm в K3s v1.37.4+k3s1. Релиз <code>vacancies</code> обновляется через <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50930625908">GitHub Actions</a>. Релиз <code>vacancies-storage</code> сохраняет PostgreSQL и RabbitMQ между обновлениями приложения.</p>
+<p><strong>Для защиты</strong> откройте <a href="#5">команды проверки</a>. Запускать установку заново не нужно.</p>
 <p><a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/tree/bd_lab_7_8/reports">Отчёты и команды для защиты</a></p>
 <h2 id="_1">Как проходит запрос</h2>
 <pre><code class="language-text">Пользователь → публичный IP ВМ, порт 80 → Traefik → gateway:3000
@@ -768,9 +769,9 @@ sudo systemctl disable --now nginx
 </code></pre>
 <p>На чистой Ubuntu этот блок пропустите. Для следующих шагов нужны Docker, curl, Git, OpenSSL и пользователь <code>bdlab</code> с sudo.
 Перед установкой убедитесь, что свободны порты 80, 443 и 6443. Не запускайте одновременно старый стенд и K3s.</p>
-<h2 id="2-k3s">2. Установить K3s один раз</h2>
+<h2 id="2-k3s-helm">2. Установить K3s и Helm один раз</h2>
 <p>На bd-lab я оставил уже существующий контейнер реестра <code>k3d-bd-registry</code>. Он работает отдельно от остановленного кластера k3d.
-Реестр слушает только 127.0.0.1:5000. GitHub Actions подключается к нему по SSH.
+Реестр слушает только 127.0.0.1:5000. GitHub Actions подключается к нему по SSH. Адрес 127.0.0.1 в имени образа относится к узлу, который скачивает образ. Для второй ноды я бы выбрал общий реестр, доступный обеим машинам, и поменял адрес при публикации в Actions и в <code>k8s/chart/values.yaml</code>.
 Проверьте его командой <code>curl http://127.0.0.1:5000/v2/</code>. Исправный реестр возвращает <code>{}</code>.</p>
 <p>Только на новой ВМ без реестра выполните следующую команду.</p>
 <pre><code class="language-bash">docker run -d --name bd-registry --restart unless-stopped \
@@ -787,7 +788,17 @@ sudo k3s kubectl -n kube-system get pods
 </code></pre>
 <p>Дождитесь статуса Ready у единственного узла и готовности Traefik и metrics-server.
 Во всех командах я указываю <code>k3s kubectl</code>, чтобы использовать клиент установленного K3s.</p>
-<h2 id="3">3. Создать базы и очередь</h2>
+<p>На Ubuntu x86_64 я установил <a href="https://github.com/helm/helm/releases/tag/v4.3.3">Helm 4.3.3</a>. В терминале ВМ проверил контрольную сумму из релиза и указал Helm, где K3s хранит настройки подключения.</p>
+<pre><code class="language-bash">curl -fsSLO https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz
+echo '6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656  helm-v4.3.3-linux-amd64.tar.gz' | sha256sum -c -
+</code></pre>
+<p>Если проверка вернула <code>OK</code>, установите бинарный файл.</p>
+<pre><code class="language-bash">tar -xzf helm-v4.3.3-linux-amd64.tar.gz linux-amd64/helm
+sudo install -m 755 linux-amd64/helm /usr/local/bin/helm
+helm version --short
+sudo helm --kubeconfig /etc/rancher/k3s/k3s.yaml list -n vacancies
+</code></pre>
+<h2 id="3">3. Создать базы и очередь на пустом стенде</h2>
 <p>На bd-lab рабочая папка для этой лабы — <code>~/k8s</code>. Команды с путём <code>k8s/...</code> выполняйте из домашней папки. Прежняя рабочая копия ЛР6 осталась в отдельном каталоге.</p>
 <p>При развёртывании с нуля на ВМ перейдите в репозиторий. Перед переключением ветки проверьте <code>git status</code>.
 Если репозитория ещё нет, сначала выполните <code>git clone https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A.git</code>.</p>
@@ -797,53 +808,75 @@ git pull --ff-only
 bash k8s/init.sh
 sudo k3s kubectl -n vacancies get pods,pvc
 </code></pre>
-<p><code>init.sh</code> создаёт namespace vacancies, генерирует пароли, применяет ConfigMap и оба StatefulSet, затем создаёт три базы.
+<p><code>init.sh</code> создаёт namespace vacancies, генерирует пароли, устанавливает релиз <code>vacancies-storage</code> и ждёт готовности PostgreSQL и RabbitMQ. Затем он создаёт три базы и отдельных пользователей.
 Запускайте его один раз. Если namespace уже есть, скрипт остановится до генерации новых паролей.
 После перезагрузки ВМ проверьте состояние подов и томов. Повторять установку не нужно.</p>
-<h3 id="_2">Как устроены файлы</h3>
-<p>Я разложил манифесты по назначению в <code>k8s/chart/</code>. Установку выполняет kubectl. Helm не требуется.
-<code>Chart.yaml</code> содержит только описание. В <code>values.yaml</code> я записал готовый ConfigMap, который применяют <code>init.sh</code> и <code>release.sh</code>.</p>
+<h3 id="helm">Как устроены два релиза Helm</h3>
+<p>Чарт содержит шаблоны и значения. Релиз — установленный экземпляр чарта с историей изменений. Приложение я обновляю при каждом выпуске. Базу и очередь обновляю отдельно.</p>
 <table>
 <thead>
 <tr>
-<th>Файл в templates/</th>
-<th>Что в нём</th>
-<th>Когда применяется</th>
+<th>Релиз</th>
+<th>Где лежит чарт</th>
+<th>Что он устанавливает</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>postgres.yaml</code></td>
-<td>Service postgres, внутренний DNS postgres-pods, том postgres и StatefulSet</td>
-<td>При создании стенда</td>
+<td><code>vacancies-storage</code></td>
+<td><code>k8s/storage</code></td>
+<td>PostgreSQL, RabbitMQ, их Service и два PVC. Устанавливаю при подготовке стенда</td>
 </tr>
 <tr>
-<td><code>rabbitmq.yaml</code></td>
-<td>Service rabbitmq, внутренний DNS rabbitmq-pods, том rabbitmq и StatefulSet</td>
-<td>При создании стенда</td>
-</tr>
-<tr>
-<td><code>service.yaml</code></td>
-<td>Четыре Service для приложения</td>
-<td>При выпуске</td>
-</tr>
-<tr>
-<td><code>deployment.yaml</code></td>
-<td>Четыре Deployment. Скрипт подставляет SHA в IMAGE_TAG</td>
-<td>При выпуске</td>
-</tr>
-<tr>
-<td><code>ingress.yaml</code></td>
-<td>Правила Traefik для /api, /api-docs и /health</td>
-<td>При выпуске</td>
+<td><code>vacancies</code></td>
+<td><code>k8s/chart</code></td>
+<td>Миграции, ConfigMap, четыре Deployment, четыре Service и Ingress. Обновляю через Actions</td>
 </tr>
 </tbody>
 </table>
+<p>В каждом каталоге <code>Chart.yaml</code> задаёт имя и версию чарта, <code>values.yaml</code> хранит его параметры, а в <code>templates/</code> лежат шаблоны Kubernetes. Пароли остаются в Secret на ВМ. HPA и мониторинг относятся к <a href="../monitoring/">ЛР8</a> и настраиваются отдельно.</p>
+<table>
+<thead>
+<tr>
+<th>Файл в <code>k8s/chart/templates/</code></th>
+<th>Как работает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deployment.yaml</code></td>
+<td>Цикл <code>range</code> берёт четыре записи из <code>services</code> и создаёт Deployment для каждой. Для Auth число копий задаёт HPA</td>
+</tr>
+<tr>
+<td><code>service.yaml</code></td>
+<td>Из того же списка берёт имена и порты. Метка <code>app</code> связывает каждый Service с подами</td>
+</tr>
+<tr>
+<td><code>configmap.yaml</code></td>
+<td>Из <code>settings</code> создаёт ConfigMap с адресами сервисов и режимом запуска</td>
+</tr>
+<tr>
+<td><code>migration.yaml</code></td>
+<td>Перед установкой и обновлением Helm последовательно выполняет Job для Auth, Profile и Vacancy. На первом запуске ConfigMap ещё нет, поэтому Job получает нужные настройки непосредственно из значений чарта</td>
+</tr>
+<tr>
+<td><code>ingress.yaml</code></td>
+<td>Передаёт Traefik правила для /api, /api-docs и /health</td>
+</tr>
+</tbody>
+</table>
+<p>На Mac из корня проекта я могу посмотреть готовые манифесты без подключения к кластеру. Значение <code>demo</code> использую только для просмотра.</p>
+<pre><code class="language-bash">helm lint k8s/storage
+helm lint k8s/chart --set-string imageTag=demo
+helm template vacancies k8s/chart --set-string imageTag=demo --show-only templates/service.yaml
+</code></pre>
+<p>Последняя команда выводит четыре готовых Service. В шаблоне <code>range .Values.services</code> перебирает список из <code>values.yaml</code>. Для каждой записи Helm подставляет её имя в <code>{{ .name }}</code> и номер порта в <code>{{ .port }}</code>. Чтобы увидеть весь релиз, уберите <code>--show-only templates/service.yaml</code>.</p>
+<p>На работающем стенде я один раз передал существующие ресурсы под управление Helm с флагом <code>--take-ownership</code>. Перед этим я сравнил манифесты и проверил их через Kubernetes в режиме dry-run. После перехода сверил идентификаторы подов PostgreSQL и RabbitMQ, их томов и адреса Service. Все они сохранились. В обычных выпусках этот флаг не нужен.</p>
+<p>В <code>k8s/storage/templates/</code> я описал два StatefulSet в <code>postgres.yaml</code> и <code>rabbitmq.yaml</code>. Для обоих PVC указал <code>helm.sh/resource-policy: keep</code>, чтобы Helm сохранял данные при удалении релиза. Отказ диска по-прежнему требует резервной копии.</p>
 <p>При замене пода <code>postgres-0</code> получает прежний PVC <code>postgres</code>, а <code>rabbitmq-0</code> — PVC <code>rabbitmq</code>.
 У брокера я сохранил имя узла <code>rabbit@rabbitmq</code>, с которым он записал данные на диск. Имя <code>rabbitmq</code> внутри самого брокера ведёт на него же.
 Из микросервисов адреса остаются <code>postgres:5432</code> и <code>rabbitmq:5672</code>. Отдельные сервисы с <code>clusterIP: None</code> дают подам собственные DNS-имена.</p>
 <p>Каждый StatefulSet использует один заранее созданный PVC. Оставьте <code>replicas: 1</code>. Для нескольких копий нужны отдельные тома и репликация данных.
-На старой установке перед переходом сделайте резервную копию и дождитесь полной остановки старых подов базы и брокера. Одновременный запуск двух контроллеров с общим томом опасен для данных.
 При обычном выпуске приложение обновляется отдельно от хранилищ.</p>
 <h2 id="4-github-actions">4. Подключить GitHub Actions</h2>
 <p>При установке из репозитория запустите команды из его корня. На ВМ установите обработчик выпуска для отдельного SSH-ключа Actions. Если в <code>~/k8s</code> есть обработчик k3d, сохраните его копию перед заменой.</p>
@@ -860,16 +893,27 @@ sudo -n k3s kubectl get nodes
 Когда ВМ готова, задайте <strong>переменную</strong> <code>YC_DEPLOY</code> со значением <code>on</code>.</p>
 <ol>
 <li>Push с изменениями приложения, API, Compose, манифеста приложения, миграций, обработчика или workflow в <code>bd_lab_7_8</code> запускает <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/workflows/cloud.yml">Actions</a>.</li>
-<li>Runner собирает четыре образа, запускает тестовый Compose и выполняет E2E через Newman. При выключенной переменной выпуск на этом заканчивается.</li>
+<li>Runner проверяет оба чарта, собирает четыре образа, запускает тестовый Compose и выполняет E2E через Newman. При выключенной переменной выпуск на этом заканчивается.</li>
 <li>При включённой переменной runner отправляет образы с тегом SHA через SSH-туннель в реестр ВМ. Затем передаёт тот же SHA обработчику.</li>
-<li><code>release.sh</code> читает манифесты по SHA из публичного репозитория. Для каждой базы выполняется Job из <code>migration.yaml</code>. При ошибке миграции выпуск останавливается.</li>
-<li>Скрипт применяет <code>service.yaml</code>, <code>deployment.yaml</code> и <code>ingress.yaml</code>, ждёт готовности четырёх Deployment и через Traefik проверяет версию Gateway и чтение вакансий.</li>
+<li>Обработчик <code>release.sh</code> забирает каталог <code>k8s/chart</code> из Git по переданному SHA. Для запуска используется временная копия. Параметр <code>--set-string imageTag</code> задаёт тег для всех контейнеров приложения и миграций.</li>
+<li>Helm запускает миграции перед обновлением. Если Job завершается ошибкой, новые Deployment не применяются. После готовности подов обработчик проверяет версию Gateway и чтение вакансий через Traefik. При смене подов старый Gateway ещё может ответить кодом 200. Поэтому до 15 раз сверяю SHA с интервалом две секунды. Если нужная версия так и не ответила, Actions покажет ошибку.</li>
 </ol>
+<p>Главная команда в <code>release.sh</code> запускается автоматически. <code>upgrade --install</code> создаёт первый релиз или обновляет уже установленный. <code>--wait</code> включает ожидание готовности ресурсов. Переменная <code>version</code> содержит SHA, присланный GitHub Actions.</p>
+<pre><code class="language-bash">sudo helm --kubeconfig /etc/rancher/k3s/k3s.yaml upgrade --install vacancies k8s/chart \
+  -n vacancies --set-string imageTag=&quot;$version&quot; --wait
+</code></pre>
+<p>При изменении <code>k8s/storage</code> проверка чарта входит в CI, но обновление хранилищ выполняю отдельно после проверки данных и резервных копий.</p>
 <p>Если сборка нужного коммита уже прошла при выключенном деплое, после настройки ВМ повторите её через <strong>Re-run all jobs</strong>.
 Успешная сборка с пропущенными шагами SSH подтверждает только CI.</p>
 <h2 id="5">5. Показать на защите</h2>
-<p>На ВМ я проверил, что оба StatefulSet готовы, а постоянные тома подключены. Команды для проверки не изменяют данные.</p>
-<pre><code class="language-bash">sudo k3s kubectl -n vacancies get deploy,sts,pvc
+<p>На ВМ я сначала показываю версии релизов. Команды запускаю по SSH от пользователя <code>bdlab</code>. В <code>list</code> у обоих статус <code>deployed</code>. В <code>history</code> видно каждое обновление приложения. По <code>get values</code> можно сверить тег с коммитом в Actions.</p>
+<pre><code class="language-bash">config=/etc/rancher/k3s/k3s.yaml
+sudo helm --kubeconfig &quot;$config&quot; list -n vacancies
+sudo helm --kubeconfig &quot;$config&quot; history vacancies -n vacancies
+sudo helm --kubeconfig &quot;$config&quot; get values vacancies -n vacancies
+</code></pre>
+<p>Миграции видны в списке Job ещё 10 минут после завершения. Затем Kubernetes удаляет их по TTL. Проверка подов, очереди и томов доступна в любое время.</p>
+<pre><code class="language-bash">sudo k3s kubectl -n vacancies get deploy,sts,pvc,job
 sudo k3s kubectl -n vacancies get pods,svc
 sudo k3s kubectl -n vacancies exec postgres-0 -- psql -U postgres -c &quot;SELECT datname FROM pg_database WHERE datname LIKE '%_db'&quot;
 sudo k3s kubectl -n vacancies exec rabbitmq-0 -- rabbitmqctl list_queues name messages consumers
@@ -884,12 +928,10 @@ sudo k3s kubectl -n vacancies get pods -l app=gateway
 <p>При одной копии возможен перерыв в работе. Сравните имена подов. С компьютера проверьте <code>http://&lt;IP&gt;/health</code>,
 <code>http://&lt;IP&gt;/api/v1/vacancies?limit=1</code> и <code>http://&lt;IP&gt;/api-docs/</code>. По открытому HTTP показывайте только чтение без авторизации.
 Для Postman и входа используйте <a href="../monitoring/">SSH-туннель</a>.</p>
-<p>После двух разных выпусков на тестовом стенде можно показать откат. Сравните поле version в /health до и после отката.</p>
-<pre><code class="language-bash">sudo k3s kubectl -n vacancies rollout history deployment/gateway
-sudo k3s kubectl -n vacancies rollout undo deployment/gateway
-sudo k3s kubectl -n vacancies rollout status deployment/gateway
+<p>Если потребуется откат на тестовом стенде, сначала проверьте совместимость предыдущей версии приложения с текущей схемой БД. Номер нужной ревизии берите из <code>helm history</code>. Пример возврата к первой ревизии приложения меняет работающие поды.</p>
+<pre><code class="language-bash">sudo helm --kubeconfig /etc/rancher/k3s/k3s.yaml rollback vacancies 1 -n vacancies --wait
 </code></pre>
-<p>Откат меняет только Gateway. Миграции БД остаются. Для возврата к текущей версии повторите успешный выпуск.</p>
+<p>Откат приложения сохраняет релиз хранилищ и уже выполненные миграции БД.</p>
 <h2 id="6">6. Остановить стенд</h2>
 <p>Установите <code>YC_DEPLOY</code> в <code>off</code>. В Yandex Cloud → Compute Cloud → Виртуальные машины выберите <code>bd-lab</code> → Остановить.
 Проверьте статус STOPPED. Диски сохраняются и продолжают тарифицироваться. При следующем запуске проверьте IP, реестр, K3s и готовность подов.</p>
