@@ -445,6 +445,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="2. Установить K3s и Helm один раз">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Где хранятся образы
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#k3s" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Как K3s скачивает приватные образы
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Установка на новой машине
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -617,6 +656,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="2. Установить K3s и Helm один раз">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Где хранятся образы
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#k3s" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Как K3s скачивает приватные образы
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Установка на новой машине
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -700,7 +778,7 @@
 <h1 id="7-8-k3s-helm">ЛР7 и ДЗ8. K3s и Helm на одной ВМ</h1>
 <p>Я выбрал одну ВМ <code>bd-lab</code> в Yandex Cloud. K3s устанавливается прямо в Ubuntu.
 Одна машина управляет кластером и запускает поды. На ВМ уже установлен Docker. Флаг <a href="https://docs.k3s.io/advanced#using-docker-as-the-container-runtime">--docker</a> позволяет K3s использовать его через cri-dockerd. Так образы PostgreSQL, RabbitMQ и мониторинга занимают место на диске один раз.</p>
-<p>Я установил два релиза Helm в K3s v1.37.4+k3s1. Релиз <code>vacancies</code> обновляется через <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50930625908">GitHub Actions</a>. Релиз <code>vacancies-storage</code> сохраняет PostgreSQL и RabbitMQ между обновлениями приложения.</p>
+<p>Я установил два релиза Helm в K3s v1.37.4+k3s1. Релиз <code>vacancies</code> обновляется через <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/runs/50932071082">GitHub Actions</a>. Релиз <code>vacancies-storage</code> сохраняет PostgreSQL и RabbitMQ между обновлениями приложения.</p>
 <p><strong>Для защиты</strong> откройте <a href="#5">команды проверки</a>. Запускать установку заново не нужно.</p>
 <p><a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/tree/bd_lab_7_8/reports">Отчёты и команды для защиты</a></p>
 <h2 id="_1">Как проходит запрос</h2>
@@ -756,7 +834,7 @@ Kubernetes направляет соединение одной из готов�
 <h2 id="1">1. Подготовить ВМ</h2>
 <p>Запуск ВМ платный. При развёртывании с нуля до подготовки сервера оставьте переменную GitHub Actions <code>YC_DEPLOY</code> выключенной.
 Проверьте адрес ВМ в Compute Cloud. Во входящих правилах сети нужны HTTP на 80 и SSH на 22 для администратора и CI.
-Порты Kubernetes API, реестра и Grafana из интернета открывать не нужно.</p>
+Порты Kubernetes API и Grafana из интернета открывать не нужно. Для скачивания образов ВМ нужен исходящий HTTPS к cr.yandex.</p>
 <p>На старой ВМ сначала проверьте, что работает. Выполняйте следующие команды остановки только для компонентов предыдущего стенда.
 Старые тома сохранятся. Новая установка K3s получит пустые базы, переноса данных из k3d здесь нет.</p>
 <pre><code class="language-bash">k3d cluster list
@@ -767,16 +845,51 @@ k3d cluster stop bd-lab
 docker compose stop
 sudo systemctl disable --now nginx
 </code></pre>
-<p>На чистой Ubuntu этот блок пропустите. Для следующих шагов нужны Docker, curl, Git, OpenSSL и пользователь <code>bdlab</code> с sudo.
+<p>На чистой Ubuntu этот блок пропустите. Для следующих шагов нужны Docker, curl, jq, Git, OpenSSL и пользователь <code>bdlab</code> с sudo.
 Перед установкой убедитесь, что свободны порты 80, 443 и 6443. Не запускайте одновременно старый стенд и K3s.</p>
 <h2 id="2-k3s-helm">2. Установить K3s и Helm один раз</h2>
-<p>На bd-lab я оставил уже существующий контейнер реестра <code>k3d-bd-registry</code>. Он работает отдельно от остановленного кластера k3d.
-Реестр слушает только 127.0.0.1:5000. GitHub Actions подключается к нему по SSH. Адрес 127.0.0.1 в имени образа относится к узлу, который скачивает образ. Для второй ноды я бы выбрал общий реестр, доступный обеим машинам, и поменял адрес при публикации в Actions и в <code>k8s/chart/values.yaml</code>.
-Проверьте его командой <code>curl http://127.0.0.1:5000/v2/</code>. Исправный реестр возвращает <code>{}</code>.</p>
-<p>Только на новой ВМ без реестра выполните следующую команду.</p>
-<pre><code class="language-bash">docker run -d --name bd-registry --restart unless-stopped \
-  -p 127.0.0.1:5000:5000 -v bd-registry:/var/lib/registry registry:2
+<h3 id="_2">Где хранятся образы</h3>
+<p>В Yandex Cloud я создал приватный Container Registry <code>bd-lab</code>. Все четыре приложения используют один и тот же реестр. Для сборки и запуска я указал его адрес в <code>k8s/chart/values.yaml</code>.</p>
+<pre><code class="language-text">GitHub Actions → cr.yandex/crpb55g5jfgf6rs4rmr7/gateway:&lt;SHA&gt; ← узел K3s
+GitHub Actions → SSH на ВМ → release.sh → Helm → Kubernetes
 </code></pre>
+<p>Первая строка показывает путь образа. По SSH я передаю только идентификатор коммита, чтобы Helm выбрал нужную версию. PostgreSQL, RabbitMQ и мониторинг продолжают использовать свои прежние образы.</p>
+<table>
+<thead>
+<tr>
+<th>Кто</th>
+<th>Сервисный аккаунт</th>
+<th>Роль на реестре</th>
+<th>Как получает доступ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitHub Actions</td>
+<td><code>bd-lab-ci</code></td>
+<td><code>container-registry.images.pusher</code></td>
+<td>Обменивает OIDC-токен GitHub на временный IAM-токен</td>
+</tr>
+<tr>
+<td>Узел K3s</td>
+<td><code>bd-lab-k3s</code></td>
+<td><code>container-registry.images.puller</code></td>
+<td>Получает временный IAM-токен привязанного к ВМ аккаунта через метаданные Yandex Cloud</td>
+</tr>
+</tbody>
+</table>
+<p>Для нового стенда создайте в консоли реестр и эти два сервисных аккаунта. Назначьте роли на конкретный реестр. В настройках ВМ привяжите <code>bd-lab-k3s</code>. Если поменялся ID реестра, обновите его в <code>k8s/chart/values.yaml</code> и <code>k8s/registry/config.yaml</code>. Первый файл задаёт путь образа, второй ограничивает область применения токена. Хранение образов оплачивается отдельно от работы ВМ.</p>
+<h3 id="k3s">Как K3s скачивает приватные образы</h3>
+<p>На каждом узле из корня проекта я установил <a href="https://kubernetes.io/docs/tasks/administer-cluster/kubelet-credential-provider/">поставщика учётных данных kubelet</a>. На чистом сервере сделайте это перед установкой K3s. Для этого нужны файлы из ветки <code>bd_lab_7_8</code> и утилита <code>jq</code>. На новой ВМ я сначала скачиваю репозиторий.</p>
+<pre><code class="language-bash">git clone -b bd_lab_7_8 https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A.git
+cd ITMO-ACS-Backend-2026-A
+</code></pre>
+<pre><code class="language-bash">dir=/var/lib/rancher/credentialprovider
+sudo install -D -m 755 k8s/registry/yc-pull &quot;$dir/bin/yc-pull&quot;
+sudo install -D -m 644 k8s/registry/config.yaml &quot;$dir/config.yaml&quot;
+</code></pre>
+<p>Когда нужен образ из моего реестра, kubelet вызывает <code>yc-pull</code>. Этот файл запрашивает <a href="https://yandex.cloud/ru/docs/compute/operations/vm-connect/auth-inside-vm">временный токен ВМ</a> и передаёт его kubelet. Kubelet кэширует ответ на пять минут. Не запускайте файл вручную, его вывод содержит токен. Для уже работающего K3s я один раз выполнил <code>sudo systemctl restart k3s</code>, чтобы служба прочитала настройки. При обычном деплое перезапуск не нужен.</p>
+<h3 id="_3">Установка на новой машине</h3>
 <p>Установите K3s с Docker. Если включён UFW, разрешите внутренний трафик подов и сервисов из подсетей K3s.
 На bd-lab эти правила уже были настроены.</p>
 <pre><code class="language-bash">sudo ufw allow from 10.42.0.0/16
@@ -800,12 +913,8 @@ sudo helm --kubeconfig /etc/rancher/k3s/k3s.yaml list -n vacancies
 </code></pre>
 <h2 id="3">3. Создать базы и очередь на пустом стенде</h2>
 <p>На bd-lab рабочая папка для этой лабы — <code>~/k8s</code>. Команды с путём <code>k8s/...</code> выполняйте из домашней папки. Прежняя рабочая копия ЛР6 осталась в отдельном каталоге.</p>
-<p>При развёртывании с нуля на ВМ перейдите в репозиторий. Перед переключением ветки проверьте <code>git status</code>.
-Если репозитория ещё нет, сначала выполните <code>git clone https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A.git</code>.</p>
-<pre><code class="language-bash">cd ~/ITMO-ACS-Backend-2026-A
-git checkout bd_lab_7_8
-git pull --ff-only
-bash k8s/init.sh
+<p>Выполните этот блок из корня проекта только на пустой ВМ после установки K3s и Helm.</p>
+<pre><code class="language-bash">bash k8s/init.sh
 sudo k3s kubectl -n vacancies get pods,pvc
 </code></pre>
 <p><code>init.sh</code> создаёт namespace vacancies, генерирует пароли, устанавливает релиз <code>vacancies-storage</code> и ждёт готовности PostgreSQL и RabbitMQ. Затем он создаёт три базы и отдельных пользователей.
@@ -886,15 +995,43 @@ sudo -n k3s kubectl get nodes
 </code></pre>
 <p>Последняя команда должна работать без запроса пароля. При изменении <code>release.sh</code> обновите копию на ВМ.
 Для ключа CI в <code>~/.ssh/authorized_keys</code> оставьте ограничение перед его публичной частью.</p>
-<pre><code class="language-text">restrict,port-forwarding,permitopen=&quot;127.0.0.1:5000&quot;,command=&quot;bash ~/k8s/release.sh&quot;
+<pre><code class="language-text">restrict,command=&quot;bash ~/k8s/release.sh&quot;
 </code></pre>
-<p>В GitHub → Settings → Secrets and variables → Actions проверьте <code>SSH_HOST</code>, <code>SSH_KNOWN_HOSTS</code> и <code>K8S_SSH_KEY</code>.
+<p>В Yandex Cloud я настроил <a href="https://yandex.cloud/ru/docs/iam/tutorials/wlif-github-integration">федерацию сервисных аккаунтов для GitHub</a>. Для воспроизведения укажите следующие значения и привяжите внешний субъект к аккаунту <code>bd-lab-ci</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Параметр</th>
+<th>Значение для этого проекта</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issuer</td>
+<td><code>https://token.actions.githubusercontent.com</code></td>
+</tr>
+<tr>
+<td>JWKS</td>
+<td><code>https://token.actions.githubusercontent.com/.well-known/jwks</code></td>
+</tr>
+<tr>
+<td>Audience</td>
+<td><code>https://github.com/Ev0lu</code></td>
+</tr>
+<tr>
+<td>Subject</td>
+<td><code>repo:Ev0lu/ITMO-ACS-Backend-2026-A:ref:refs/heads/bd_lab_7_8</code></td>
+</tr>
+</tbody>
+</table>
+<p>В GitHub → Settings → Secrets and variables → Actions добавьте в <strong>Variables</strong> идентификатор <code>bd-lab-ci</code> под именем <code>YC_CI_SA_ID</code>. В workflow разрешение <code>id-token: write</code> даёт задаче возможность запросить OIDC-токен. Право публикации в реестр задаётся отдельно в Yandex Cloud.</p>
+<p>В <strong>Secrets</strong> проверьте <code>SSH_HOST</code>, <code>SSH_KNOWN_HOSTS</code> и <code>K8S_SSH_KEY</code>.
 Если IP изменился, сверьте ключ сервера через доверенный доступ и обновите адрес и запись known_hosts.
 Когда ВМ готова, задайте <strong>переменную</strong> <code>YC_DEPLOY</code> со значением <code>on</code>.</p>
 <ol>
 <li>Push с изменениями приложения, API, Compose, манифеста приложения, миграций, обработчика или workflow в <code>bd_lab_7_8</code> запускает <a href="https://github.com/Ev0lu/ITMO-ACS-Backend-2026-A/actions/workflows/cloud.yml">Actions</a>.</li>
 <li>Runner проверяет оба чарта, собирает четыре образа, запускает тестовый Compose и выполняет E2E через Newman. При выключенной переменной выпуск на этом заканчивается.</li>
-<li>При включённой переменной runner отправляет образы с тегом SHA через SSH-туннель в реестр ВМ. Затем передаёт тот же SHA обработчику.</li>
+<li>При включённой переменной runner входит в Yandex Container Registry через OIDC, отправляет четыре образа с тегом SHA и передаёт тот же SHA обработчику по SSH.</li>
 <li>Обработчик <code>release.sh</code> забирает каталог <code>k8s/chart</code> из Git по переданному SHA. Для запуска используется временная копия. Параметр <code>--set-string imageTag</code> задаёт тег для всех контейнеров приложения и миграций.</li>
 <li>Helm запускает миграции перед обновлением. Если Job завершается ошибкой, новые Deployment не применяются. После готовности подов обработчик проверяет версию Gateway и чтение вакансий через Traefik. При смене подов старый Gateway ещё может ответить кодом 200. Поэтому до 15 раз сверяю SHA с интервалом две секунды. Если нужная версия так и не ответила, Actions покажет ошибку.</li>
 </ol>
@@ -906,6 +1043,9 @@ sudo -n k3s kubectl get nodes
 <p>Если сборка нужного коммита уже прошла при выключенном деплое, после настройки ВМ повторите её через <strong>Re-run all jobs</strong>.
 Успешная сборка с пропущенными шагами SSH подтверждает только CI.</p>
 <h2 id="5">5. Показать на защите</h2>
+<p>В консоли Yandex Cloud откройте Container Registry → <code>bd-lab</code>. У каждого из четырёх репозиториев тег соответствует коммиту из Actions. На ВМ я смотрю адреса образов у запущенных подов.</p>
+<pre><code class="language-bash">sudo k3s kubectl -n vacancies get pods -o 'custom-columns=NAME:.metadata.name,IMAGES:.spec.containers[*].image'
+</code></pre>
 <p>На ВМ я сначала показываю версии релизов. Команды запускаю по SSH от пользователя <code>bdlab</code>. В <code>list</code> у обоих статус <code>deployed</code>. В <code>history</code> видно каждое обновление приложения. По <code>get values</code> можно сверить тег с коммитом в Actions.</p>
 <pre><code class="language-bash">config=/etc/rancher/k3s/k3s.yaml
 sudo helm --kubeconfig &quot;$config&quot; list -n vacancies
@@ -928,8 +1068,8 @@ sudo k3s kubectl -n vacancies get pods -l app=gateway
 <p>При одной копии возможен перерыв в работе. Сравните имена подов. С компьютера проверьте <code>http://&lt;IP&gt;/health</code>,
 <code>http://&lt;IP&gt;/api/v1/vacancies?limit=1</code> и <code>http://&lt;IP&gt;/api-docs/</code>. По открытому HTTP показывайте только чтение без авторизации.
 Для Postman и входа используйте <a href="../monitoring/">SSH-туннель</a>.</p>
-<p>Если потребуется откат на тестовом стенде, сначала проверьте совместимость предыдущей версии приложения с текущей схемой БД. Номер нужной ревизии берите из <code>helm history</code>. Пример возврата к первой ревизии приложения меняет работающие поды.</p>
-<pre><code class="language-bash">sudo helm --kubeconfig /etc/rancher/k3s/k3s.yaml rollback vacancies 1 -n vacancies --wait
+<p>Если потребуется откат на тестовом стенде, сначала проверьте совместимость предыдущей версии приложения с текущей схемой БД. Номер нужной ревизии берите из <code>helm history</code>. На моей ВМ первые три ревизии приложения ссылаются на старый локальный реестр. Перед откатом к ним нужно запустить сохранённый контейнер <code>sudo docker start k3d-bd-registry</code>. Для ревизий из Yandex Container Registry это не требуется. Пример возврата к третьей ревизии меняет работающие поды.</p>
+<pre><code class="language-bash">sudo helm --kubeconfig /etc/rancher/k3s/k3s.yaml rollback vacancies 3 -n vacancies --wait
 </code></pre>
 <p>Откат приложения сохраняет релиз хранилищ и уже выполненные миграции БД.</p>
 <h2 id="6">6. Остановить стенд</h2>
