@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 concurrency: bd-lab-kubernetes
 
 jobs:
@@ -46,6 +47,22 @@ jobs:
           npx --yes newman@6 run postman/vacancies.postman_collection.json \
             -e postman/local.postman_environment.json --folder E2E
 
+      - name: Войти в Yandex Container Registry через GitHub OIDC
+        if: vars.YC_DEPLOY == 'on'
+        uses: yc-actions/yc-cr-login@da78dd6a3130936d5166b0825b03518dd2c6740f
+        with:
+          yc-sa-id: ${{ vars.YC_CI_SA_ID }}
+
+      - name: Опубликовать проверенные образы с номером коммита
+        if: vars.YC_DEPLOY == 'on'
+        run: |
+          registry=$(yq -r '.registry' k8s/chart/values.yaml)
+          for service in gateway auth-service profile-service vacancy-service; do
+            image="$registry/$service:$GITHUB_SHA"
+            docker tag "$(docker compose images -q "$service")" "$image"
+            docker push "$image"
+          done
+
       - name: Настроить SSH для Kubernetes
         if: vars.YC_DEPLOY == 'on'
         env:
@@ -60,17 +77,6 @@ jobs:
           echo "Host bd-lab" > ~/.ssh/config
           echo "  HostName $SSH_HOST" >> ~/.ssh/config
           echo "  User bdlab" >> ~/.ssh/config
-
-      - name: Отправить проверенные образы с номером коммита
-        if: vars.YC_DEPLOY == 'on'
-        run: |
-          ssh -fN -o ExitOnForwardFailure=yes -L 5000:127.0.0.1:5000 bd-lab
-          curl -fsS http://127.0.0.1:5000/v2/
-          for service in gateway auth-service profile-service vacancy-service; do
-            image=127.0.0.1:5000/$service:$GITHUB_SHA
-            docker tag "$(docker compose images -q "$service")" "$image"
-            docker push "$image"
-          done
 
       - name: Обновить приложение через Helm и проверить API
         if: vars.YC_DEPLOY == 'on'

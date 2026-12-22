@@ -1,4 +1,4 @@
 apiVersion: v2
 name: vacancies
 description: Gateway и три микросервиса поиска работы
-version: 0.2.0
+version: 0.3.0

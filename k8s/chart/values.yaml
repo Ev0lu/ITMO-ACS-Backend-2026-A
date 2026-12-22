@@ -1,4 +1,4 @@
-registry: "127.0.0.1:5000"
+registry: "cr.yandex/crpb55g5jfgf6rs4rmr7"
 # При выпуске GitHub Actions передаёт SHA коммита.
 imageTag: ""
 
