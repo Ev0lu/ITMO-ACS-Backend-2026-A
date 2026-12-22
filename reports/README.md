@@ -37,9 +37,19 @@
 | ДЗ10 | [Профили k6](../load-tests/) | [DOCX](ДЗ10_Никифоров%20Максим_БР1.1.docx) · [PDF](../БР1.1/Никифоров%20Максим/homeworks/hw10/ДЗ10_Никифоров%20Максим_БР1.1.pdf) |
 | ЛР8 | [Grafana и HPA](../k8s/hpa.yaml) | [DOCX](ЛР8_Никифоров%20Максим_БР1.1.docx) · [PDF](../БР1.1/Никифоров%20Максим/labs/lab8/ЛР8_Никифоров%20Максим_БР1.1.pdf) |
 
+### Какие файлы открыть на защите
+
+| Работа | С чего начать | Что показать дальше |
+| --- | --- | --- |
+| ЛР7 | [Первый запуск](../k8s/init.sh) и [настройки приложения](../k8s/chart/values.yaml) | [Шаблоны Helm](../k8s/chart/templates/) создают Deployment, Service, Ingress, ConfigMap и задания миграций. [Отдельный чарт](../k8s/storage/) хранит настройки PostgreSQL и RabbitMQ. [Доступ к реестру](../k8s/registry/) нужен для скачивания образов. |
+| ДЗ8 | [GitHub Actions](../.github/workflows/cloud.yml) | [Выпуск на ВМ](../k8s/release.sh) обновляет чарт ЛР7. Папка E2E из [Postman](../postman/) проверяет сценарий пользователя до публикации образов. |
+| ДЗ9 | [Публичный OpenAPI](../api/openapi.yaml), [внутренний API](../docs/internal-openapi.yaml) и [Postman](../postman/) | [Настройки MkDocs](../mkdocs.yml), [зависимости](../requirements.txt), [страницы и схемы](../docs/). |
+| ДЗ10 | [Сценарии, профили и пороги k6](../load-tests/test.js) | [Compose для k6](../load-tests/compose.yml) и [запуск на ВМ](../load-tests/run.sh). |
+| ЛР8 | [Автомасштабирование](../k8s/hpa.yaml), [дашборд](../k8s/monitoring/dashboard.json) | [Мониторинг K3s](../k8s/monitoring/), [сравнение лимитов Auth](../load-tests/auth.sh), [результаты](load-results.csv). Для демонстрации используется сценарий ДЗ10. |
+
 ### Как показать ЛР8
 
-[Команды для двух терминалов и Grafana](../load-tests/README.md) · [Сценарий k6](../load-tests/test.js) · [Настройки HPA](../k8s/hpa.yaml)
+На Mac откройте [demo.command](../load-tests/demo.command) в Finder или выполните `./load-tests/demo.command` из корня проекта. [Инструкция для защиты](../load-tests/README.md).
 
 На одной ВМ с K3s я сравнил три режима при 50 итерациях/с. Время p95 отражает задержку со стороны k6.
 
