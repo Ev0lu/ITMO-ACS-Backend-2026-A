@@ -19,5 +19,15 @@ sudo -n helm --kubeconfig /etc/rancher/k3s/k3s.yaml upgrade --install vacancies 
 
 # Проверяем путь через встроенный Traefik и версию Gateway.
 ip=$(sudo -n k3s kubectl -n kube-system get service traefik -o jsonpath='{.spec.clusterIP}')
-curl -fsS --retry 6 "http://$ip/health" | grep "$version"
+# Во время переключения Traefik ещё может вернуть HTTP 200 от старого Gateway.
+for attempt in {1..15}; do
+  if curl -fsS --max-time 3 "http://$ip/health" | grep -F "$version"; then
+    break
+  fi
+  if [ "$attempt" = 15 ]; then
+    echo "Gateway не подтвердил версию $version" >&2
+    exit 1
+  fi
+  sleep 2
+done
 curl -fsS --retry 6 "http://$ip/api/v1/vacancies?limit=1"
