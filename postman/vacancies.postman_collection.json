@@ -1,300 +1,2385 @@
 {
   "info": {
-    "name": "Vacancies API (Microservices)",
+    "name": "Вакансии | API поиска работы",
+    "description": "Выберите окружение local или cloud. Запустите коллекцию целиком или папку E2E отдельно. Регистрация создаёт уникальные тестовые данные. Примеры сняты с API, токены скрыты.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
-    { "key": "accessToken", "value": "" },
-    { "key": "vacancyId", "value": "" },
-    { "key": "resumeId", "value": "" }
-  ],
   "item": [
     {
-      "name": "Сценарий: кандидат",
+      "name": "Auth",
+      "description": "Создайте кандидата. Cookie обновления сохраняется автоматически. Access token берётся из ответа.",
       "item": [
         {
-          "name": "1. Register candidate",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "const j = pm.response.json();",
-                  "pm.test('Has access_token', () => pm.expect(j.access_token).to.be.a('string'));",
-                  "pm.collectionVariables.set('accessToken', j.access_token);"
-                ]
-              }
-            }
-          ],
+          "name": "Регистрация кандидата",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"candidate-{{$timestamp}}@test.com\",\n  \"password\": \"password12345\",\n  \"full_name\": \"Иван Кандидат\",\n  \"role\": \"candidate\"\n}"
-            },
-            "url": "{{baseUrl}}/auth/register"
-          }
-        },
-        {
-          "name": "2. GET /me",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Role candidate', () => pm.expect(pm.response.json().role).to.eql('candidate'));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": "{{baseUrl}}/me"
-          }
-        },
-        {
-          "name": "3. PUT /me/profile",
-          "event": [
-            {
-              "listen": "test",
-              "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] }
-            }
-          ],
-          "request": {
-            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "description": "Регистрация кандидата. Ожидаемый код HTTP 201.",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"city\": \"Москва\",\n  \"phone\": \"+79001234567\",\n  \"about\": \"Go developer\"\n}"
-            },
-            "url": "{{baseUrl}}/me/profile"
-          }
-        },
-        {
-          "name": "4. POST /me/resumes (title only)",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"Иван Петров\",\n  \"role\": \"candidate\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"email\", pm.variables.replaceIn(\"{{$guid}}@example.com\"));",
+                  "pm.collectionVariables.set(\"password\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('resumeId', pm.response.json().id);"
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"accessToken\", pm.response.json().access_token);"
                 ]
               }
             }
           ],
+          "response": [
+            {
+              "name": "201 Регистрация кандидата",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/auth/register",
+                "description": "Регистрация кандидата. Ожидаемый код HTTP 201.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"Иван Петров\",\n  \"role\": \"candidate\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"access_token\": \"<скрыто>\",\n  \"user\": {\n    \"id\": \"159c55ea-4030-4a37-8778-636799d6c9d3\",\n    \"email\": \"097a3cf4-dfb2-4fa7-bab1-cd6cb6bab546@example.com\",\n    \"role\": \"candidate\",\n    \"full_name\": \"Иван Петров\",\n    \"created_at\": \"2026-12-21T11:56:33.125Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Вход",
           "request": {
             "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "Вход. Ожидаемый код HTTP 200.",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Backend Go Developer\",\n  \"experience_level\": \"middle\"\n}"
-            },
-            "url": "{{baseUrl}}/me/resumes"
-          }
-        },
-        {
-          "name": "5. PUT /me/resumes/{id}/summary",
-          "event": [
-            {
-              "listen": "test",
-              "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] }
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"content\": \"3 years Go, PostgreSQL, microservices\"\n}"
-            },
-            "url": "{{baseUrl}}/me/resumes/{{resumeId}}/summary"
-          }
-        },
-        {
-          "name": "6. PUT /me/resumes/{id}/skills",
-          "event": [
-            {
-              "listen": "test",
-              "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"skills\": [\"Go\", \"PostgreSQL\", \"Gin\"]\n}"
-            },
-            "url": "{{baseUrl}}/me/resumes/{{resumeId}}/skills"
-          }
-        },
-        {
-          "name": "7. GET /me/resumes/{id}",
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "const r = pm.response.json();",
-                  "pm.test('Has summary', () => pm.expect(r.summary).to.be.an('object'));",
-                  "pm.test('Has skills', () => pm.expect(r.skills).to.be.an('array'));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"accessToken\", pm.response.json().access_token);"
                 ]
               }
             }
           ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": "{{baseUrl}}/me/resumes/{{resumeId}}"
-          }
+          "response": [
+            {
+              "name": "200 Вход",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/auth/login",
+                "description": "Вход. Ожидаемый код HTTP 200.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"access_token\": \"<скрыто>\",\n  \"user\": {\n    \"id\": \"159c55ea-4030-4a37-8778-636799d6c9d3\",\n    \"email\": \"097a3cf4-dfb2-4fa7-bab1-cd6cb6bab546@example.com\",\n    \"role\": \"candidate\",\n    \"full_name\": \"Иван Петров\",\n    \"created_at\": \"2026-12-21T11:56:33.125Z\"\n  }\n}"
+            },
+            {
+              "name": "401 Неверный пароль",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/auth/login",
+                "description": "Неверный пароль. Ожидаемый код HTTP 401.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{email}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"invalid credentials\"\n}"
+            }
+          ]
         },
         {
-          "name": "8. GET /vacancies",
+          "name": "Текущий пользователь",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/me",
+            "description": "Текущий пользователь. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "const items = pm.response.json().items;",
-                  "if (items && items.length) {",
-                  "  pm.collectionVariables.set('vacancyId', items[0].id);",
-                  "}"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ],
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/vacancies"
-          }
+          "response": [
+            {
+              "name": "200 Текущий пользователь",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/me",
+                "description": "Текущий пользователь. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"159c55ea-4030-4a37-8778-636799d6c9d3\",\n  \"email\": \"097a3cf4-dfb2-4fa7-bab1-cd6cb6bab546@example.com\",\n  \"role\": \"candidate\",\n  \"full_name\": \"Иван Петров\",\n  \"created_at\": \"2026-12-21T11:56:33.125Z\"\n}"
+            },
+            {
+              "name": "401 Без JWT",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/me",
+                "description": "Без JWT. Ожидаемый код HTTP 401.",
+                "header": []
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"invalid credentials\"\n}"
+            }
+          ]
         },
         {
-          "name": "9. GET /vacancies/{id}",
+          "name": "Обновить access token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/refresh",
+            "description": "Обновить access token. Ожидаемый код HTTP 200.",
+            "header": []
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "if (pm.collectionVariables.get('vacancyId')) {",
-                  "  pm.test('Status 200 or 404', () => pm.expect([200,404]).to.include(pm.response.code));",
-                  "} else { pm.test('Skip - no vacancy', () => pm.expect(true).to.be.true); }"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"accessToken\", pm.response.json().access_token);"
                 ]
               }
             }
           ],
+          "response": [
+            {
+              "name": "200 Обновить access token",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/auth/refresh",
+                "description": "Обновить access token. Ожидаемый код HTTP 200.",
+                "header": []
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"access_token\": \"<скрыто>\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Выход",
           "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/vacancies/{{vacancyId}}"
-          }
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout",
+            "description": "Выход. Ожидаемый код HTTP 204.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.collectionVariables.unset(\"accessToken\");"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 Выход",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/auth/logout",
+                "description": "Выход. Ожидаемый код HTTP 204.",
+                "header": []
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": ""
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Сценарий: работодатель",
+      "name": "Profile",
+      "description": "Войдите как кандидат. Запросы используют один и тот же resumeId.",
       "item": [
         {
-          "name": "1. Register employer",
+          "name": "Регистрация кандидата",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "description": "Регистрация кандидата. Ожидаемый код HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"Иван Петров\",\n  \"role\": \"candidate\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"email\", pm.variables.replaceIn(\"{{$guid}}@example.com\"));",
+                  "pm.collectionVariables.set(\"password\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('accessToken', pm.response.json().access_token);"
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"accessToken\", pm.response.json().access_token);"
                 ]
               }
             }
           ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"employer-{{$timestamp}}@test.com\",\n  \"password\": \"password12345\",\n  \"full_name\": \"ООО Работодатель\",\n  \"role\": \"employer\"\n}"
-            },
-            "url": "{{baseUrl}}/auth/register"
-          }
+          "response": [
+            {
+              "name": "201 Регистрация кандидата",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/auth/register",
+                "description": "Регистрация кандидата. Ожидаемый код HTTP 201.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"Иван Петров\",\n  \"role\": \"candidate\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"access_token\": \"<скрыто>\",\n  \"user\": {\n    \"id\": \"a16b5bd4-dabd-4b21-aa92-a1d57e87c4c6\",\n    \"email\": \"d04f4cd7-b6cd-44e2-8040-289e015d6306@example.com\",\n    \"role\": \"candidate\",\n    \"full_name\": \"Иван Петров\",\n    \"created_at\": \"2026-12-21T11:56:33.280Z\"\n  }\n}"
+            }
+          ]
         },
         {
-          "name": "2. PUT /employer/company",
+          "name": "Профиль кандидата",
           "request": {
             "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/me/profile",
+            "description": "Профиль кандидата. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Tech Corp\",\n  \"description\": \"IT company\",\n  \"website\": \"https://example.com\",\n  \"industry\": \"IT\"\n}"
-            },
-            "url": "{{baseUrl}}/employer/company"
-          }
-        },
-        {
-          "name": "3. POST /employer/vacancies (published)",
+              "raw": "{\n  \"city\": \"Казань\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('vacancyId', pm.response.json().id);"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ],
+          "response": [
+            {
+              "name": "200 Профиль кандидата",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/api/v1/me/profile",
+                "description": "Профиль кандидата. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"city\": \"Казань\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"9bcbf8d4-081a-4880-b203-9a1f421cf376\",\n  \"user_id\": \"a16b5bd4-dabd-4b21-aa92-a1d57e87c4c6\",\n  \"city\": \"Казань\",\n  \"phone\": null,\n  \"about\": null,\n  \"updated_at\": \"2026-12-21T11:56:33.303Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Создать резюме",
           "request": {
             "method": "POST",
+            "url": "{{baseUrl}}/api/v1/me/resumes",
+            "description": "Создать резюме. Нужен Bearer JWT. Ожидаемый код HTTP 201.",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Go Developer\",\n  \"description\": \"Backend team\",\n  \"requirements\": \"Go 2+ years\",\n  \"industry\": \"IT\",\n  \"salary_from\": 180000,\n  \"salary_to\": 250000,\n  \"experience_level\": \"middle\",\n  \"location\": \"Москва\",\n  \"employment_type\": \"full_time\",\n  \"status\": \"published\"\n}"
-            },
-            "url": "{{baseUrl}}/employer/vacancies"
-          }
-        },
-        {
-          "name": "4. GET /vacancies (public list)",
+              "raw": "{\n  \"title\": \"Node.js\",\n  \"experience_level\": \"middle\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Has items', () => pm.expect(pm.response.json().items).to.be.an('array'));"
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"resumeId\", pm.response.json().id);"
                 ]
               }
             }
           ],
+          "response": [
+            {
+              "name": "201 Создать резюме",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/me/resumes",
+                "description": "Создать резюме. Нужен Bearer JWT. Ожидаемый код HTTP 201.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Node.js\",\n  \"experience_level\": \"middle\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"1a1b072b-b91d-44ba-bf41-a795b2f2fedd\",\n  \"title\": \"Node.js\",\n  \"experience_level\": \"middle\",\n  \"created_at\": \"2026-12-21T11:56:33.311Z\",\n  \"updated_at\": \"2026-12-21T11:56:33.311Z\",\n  \"summary\": null,\n  \"skills\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Список резюме",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/vacancies?industry=IT"
-          }
+            "url": "{{baseUrl}}/api/v1/me/resumes",
+            "description": "Список резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Есть созданное резюме\", () => pm.expect(pm.response.json().items.map(r => r.id)).to.include(pm.collectionVariables.get(\"resumeId\")));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Список резюме",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/me/resumes",
+                "description": "Список резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"1a1b072b-b91d-44ba-bf41-a795b2f2fedd\",\n      \"title\": \"Node.js\",\n      \"experience_level\": \"middle\",\n      \"created_at\": \"2026-12-21T11:56:33.311Z\",\n      \"updated_at\": \"2026-12-21T11:56:33.311Z\",\n      \"summary\": null,\n      \"skills\": []\n    }\n  ]\n}"
+            },
+            {
+              "name": "403 Работодатель запрашивает резюме кандидата",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/me/resumes",
+                "description": "Работодатель запрашивает резюме кандидата. Нужен Bearer JWT. Ожидаемый код HTTP 403.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"forbidden\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Получить резюме",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}",
+            "description": "Получить резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Получить резюме",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}",
+                "description": "Получить резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"1a1b072b-b91d-44ba-bf41-a795b2f2fedd\",\n  \"title\": \"Node.js\",\n  \"experience_level\": \"middle\",\n  \"created_at\": \"2026-12-21T11:56:33.311Z\",\n  \"updated_at\": \"2026-12-21T11:56:33.311Z\",\n  \"summary\": null,\n  \"skills\": []\n}"
+            },
+            {
+              "name": "404 Удалённое резюме",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}",
+                "description": "Удалённое резюме. Нужен Bearer JWT. Ожидаемый код HTTP 404.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"not found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Обновить резюме",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}",
+            "description": "Обновить резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Backend\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Обновить резюме",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}",
+                "description": "Обновить резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Backend\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"1a1b072b-b91d-44ba-bf41-a795b2f2fedd\",\n  \"title\": \"Backend\",\n  \"experience_level\": \"middle\",\n  \"created_at\": \"2026-12-21T11:56:33.311Z\",\n  \"updated_at\": \"2026-12-21T11:56:33.337Z\",\n  \"summary\": null,\n  \"skills\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Создать или обновить summary резюме",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}/summary",
+            "description": "Создать или обновить summary резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Пишу на TypeScript\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Создать или обновить summary резюме",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}/summary",
+                "description": "Создать или обновить summary резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"content\": \"Пишу на TypeScript\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"42a49a08-6b51-46c2-9c7c-9c52aa60220d\",\n  \"resume_id\": \"1a1b072b-b91d-44ba-bf41-a795b2f2fedd\",\n  \"content\": \"Пишу на TypeScript\",\n  \"updated_at\": \"2026-12-21T11:56:33.345Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Заменить навыки резюме",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}/skills",
+            "description": "Заменить навыки резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skills\": [\n    \"SQL\",\n    \"Node.js\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Заменить навыки резюме",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}/skills",
+                "description": "Заменить навыки резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"skills\": [\n    \"SQL\",\n    \"Node.js\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"18f31447-9ca8-412b-8251-8403e560892d\",\n      \"name\": \"sql\"\n    },\n    {\n      \"id\": \"2fa9c248-53bf-41aa-ace3-e6a8b71f4aca\",\n      \"name\": \"node.js\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Список навыков резюме",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}/skills",
+            "description": "Список навыков резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Список навыков резюме",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}/skills",
+                "description": "Список навыков резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"18f31447-9ca8-412b-8251-8403e560892d\",\n      \"name\": \"sql\"\n    },\n    {\n      \"id\": \"2fa9c248-53bf-41aa-ace3-e6a8b71f4aca\",\n      \"name\": \"node.js\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Удалить summary резюме",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}/summary",
+            "description": "Удалить summary резюме. Нужен Bearer JWT. Ожидаемый код HTTP 204.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 Удалить summary резюме",
+              "originalRequest": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}/summary",
+                "description": "Удалить summary резюме. Нужен Bearer JWT. Ожидаемый код HTTP 204.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Удалить резюме",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}",
+            "description": "Удалить резюме. Нужен Bearer JWT. Ожидаемый код HTTP 204.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 Удалить резюме",
+              "originalRequest": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}",
+                "description": "Удалить резюме. Нужен Bearer JWT. Ожидаемый код HTTP 204.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Удалённое резюме",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}",
+            "description": "Удалённое резюме. Нужен Bearer JWT. Ожидаемый код HTTP 404.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "404 Удалённое резюме",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}",
+                "description": "Удалённое резюме. Нужен Bearer JWT. Ожидаемый код HTTP 404.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"not found\"\n}"
+            }
+          ]
         }
       ]
+    },
+    {
+      "name": "Vacancy",
+      "description": "Работодатель создаёт компанию, размещает объявление и проверяет его в публичном поиске.",
+      "item": [
+        {
+          "name": "Регистрация работодателя",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "description": "Регистрация работодателя. Ожидаемый код HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"Иван Петров\",\n  \"role\": \"employer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"email\", pm.variables.replaceIn(\"{{$guid}}@example.com\"));",
+                  "pm.collectionVariables.set(\"password\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"accessToken\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "201 Регистрация работодателя",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/auth/register",
+                "description": "Регистрация работодателя. Ожидаемый код HTTP 201.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"Иван Петров\",\n  \"role\": \"employer\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"access_token\": \"<скрыто>\",\n  \"user\": {\n    \"id\": \"3edb8f1c-02b0-4c47-b7a4-f8e652b0eed2\",\n    \"email\": \"6cd9d5a6-6bbd-4876-948a-31a10f8611fb@example.com\",\n    \"role\": \"employer\",\n    \"full_name\": \"Иван Петров\",\n    \"created_at\": \"2026-12-21T11:56:33.425Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Создать или обновить компанию",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/employer/company",
+            "description": "Создать или обновить компанию. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Пример\",\n  \"industry\": \"IT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Создать или обновить компанию",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/api/v1/employer/company",
+                "description": "Создать или обновить компанию. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Пример\",\n  \"industry\": \"IT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"a93a1b01-3daf-4e9e-9728-fa9eab9660c2\",\n  \"name\": \"Пример\",\n  \"description\": null,\n  \"website\": null,\n  \"industry\": \"IT\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Создать вакансию",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/employer/vacancies",
+            "description": "Создать вакансию. Нужен Bearer JWT. Ожидаемый код HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Backend-разработчик\",\n  \"experience_level\": \"middle\",\n  \"description\": \"Разработка API\",\n  \"industry\": \"IT\",\n  \"requirements\": \"Node.js\",\n  \"employment_type\": \"remote\",\n  \"status\": \"published\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"vacancyId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "201 Создать вакансию",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/employer/vacancies",
+                "description": "Создать вакансию. Нужен Bearer JWT. Ожидаемый код HTTP 201.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Backend-разработчик\",\n  \"experience_level\": \"middle\",\n  \"description\": \"Разработка API\",\n  \"industry\": \"IT\",\n  \"requirements\": \"Node.js\",\n  \"employment_type\": \"remote\",\n  \"status\": \"published\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"f6f520f0-eabd-4774-9969-a4be5d4de3fb\",\n  \"company_id\": \"a93a1b01-3daf-4e9e-9728-fa9eab9660c2\",\n  \"title\": \"Backend-разработчик\",\n  \"description\": \"Разработка API\",\n  \"requirements\": \"Node.js\",\n  \"industry\": \"IT\",\n  \"salary_from\": null,\n  \"salary_to\": null,\n  \"experience_level\": \"middle\",\n  \"location\": null,\n  \"employment_type\": \"remote\",\n  \"status\": \"published\",\n  \"created_at\": \"2026-12-21T11:56:33.528Z\",\n  \"updated_at\": \"2026-12-21T11:56:33.528Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Вакансии работодателя",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/employer/vacancies",
+            "description": "Вакансии работодателя. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Вакансии работодателя",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/employer/vacancies",
+                "description": "Вакансии работодателя. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"f6f520f0-eabd-4774-9969-a4be5d4de3fb\",\n      \"company_id\": \"a93a1b01-3daf-4e9e-9728-fa9eab9660c2\",\n      \"title\": \"Backend-разработчик\",\n      \"description\": \"Разработка API\",\n      \"requirements\": \"Node.js\",\n      \"industry\": \"IT\",\n      \"salary_from\": null,\n      \"salary_to\": null,\n      \"experience_level\": \"middle\",\n      \"location\": null,\n      \"employment_type\": \"remote\",\n      \"status\": \"published\",\n      \"created_at\": \"2026-12-21T11:56:33.528Z\",\n      \"updated_at\": \"2026-12-21T11:56:33.528Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Обновить вакансию",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/employer/vacancies/{{vacancyId}}",
+            "description": "Обновить вакансию. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Node.js разработчик\",\n  \"experience_level\": \"middle\",\n  \"description\": \"Разработка API\",\n  \"industry\": \"IT\",\n  \"requirements\": \"Node.js\",\n  \"employment_type\": \"remote\",\n  \"status\": \"published\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Обновить вакансию",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{baseUrl}}/api/v1/employer/vacancies/{{vacancyId}}",
+                "description": "Обновить вакансию. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Node.js разработчик\",\n  \"experience_level\": \"middle\",\n  \"description\": \"Разработка API\",\n  \"industry\": \"IT\",\n  \"requirements\": \"Node.js\",\n  \"employment_type\": \"remote\",\n  \"status\": \"published\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"f6f520f0-eabd-4774-9969-a4be5d4de3fb\",\n  \"company_id\": \"a93a1b01-3daf-4e9e-9728-fa9eab9660c2\",\n  \"title\": \"Node.js разработчик\",\n  \"description\": \"Разработка API\",\n  \"requirements\": \"Node.js\",\n  \"industry\": \"IT\",\n  \"salary_from\": null,\n  \"salary_to\": null,\n  \"experience_level\": \"middle\",\n  \"location\": null,\n  \"employment_type\": \"remote\",\n  \"status\": \"published\",\n  \"created_at\": \"2026-12-21T11:56:33.528Z\",\n  \"updated_at\": \"2026-12-21T11:56:33.554Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Поиск опубликованных вакансий",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/vacancies?industry=IT&limit=1",
+            "description": "Поиск опубликованных вакансий. Ожидаемый код HTTP 200.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Поиск опубликованных вакансий",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/vacancies?industry=IT&limit=1",
+                "description": "Поиск опубликованных вакансий. Ожидаемый код HTTP 200.",
+                "header": []
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"f6f520f0-eabd-4774-9969-a4be5d4de3fb\",\n      \"company_id\": \"a93a1b01-3daf-4e9e-9728-fa9eab9660c2\",\n      \"title\": \"Node.js разработчик\",\n      \"description\": \"Разработка API\",\n      \"requirements\": \"Node.js\",\n      \"industry\": \"IT\",\n      \"salary_from\": null,\n      \"salary_to\": null,\n      \"experience_level\": \"middle\",\n      \"location\": null,\n      \"employment_type\": \"remote\",\n      \"status\": \"published\",\n      \"created_at\": \"2026-12-21T11:56:33.528Z\",\n      \"updated_at\": \"2026-12-21T11:56:33.554Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Детали вакансии и компании",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/vacancies/{{vacancyId}}",
+            "description": "Детали вакансии и компании. Ожидаемый код HTTP 200.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Детали вакансии и компании",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/vacancies/{{vacancyId}}",
+                "description": "Детали вакансии и компании. Ожидаемый код HTTP 200.",
+                "header": []
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"vacancy\": {\n    \"id\": \"f6f520f0-eabd-4774-9969-a4be5d4de3fb\",\n    \"company_id\": \"a93a1b01-3daf-4e9e-9728-fa9eab9660c2\",\n    \"title\": \"Node.js разработчик\",\n    \"description\": \"Разработка API\",\n    \"requirements\": \"Node.js\",\n    \"industry\": \"IT\",\n    \"salary_from\": null,\n    \"salary_to\": null,\n    \"experience_level\": \"middle\",\n    \"location\": null,\n    \"employment_type\": \"remote\",\n    \"status\": \"published\",\n    \"created_at\": \"2026-12-21T11:56:33.528Z\",\n    \"updated_at\": \"2026-12-21T11:56:33.554Z\"\n  },\n  \"company\": {\n    \"id\": \"a93a1b01-3daf-4e9e-9728-fa9eab9660c2\",\n    \"name\": \"Пример\",\n    \"description\": null,\n    \"website\": null,\n    \"industry\": \"IT\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ошибки",
+      "description": "Проверка отсутствия и неверного уровня доступа.",
+      "item": [
+        {
+          "name": "Без JWT",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/me",
+            "description": "Без JWT. Ожидаемый код HTTP 401.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "401 Без JWT",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/me",
+                "description": "Без JWT. Ожидаемый код HTTP 401.",
+                "header": []
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"invalid credentials\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Работодатель запрашивает резюме кандидата",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/me/resumes",
+            "description": "Работодатель запрашивает резюме кандидата. Нужен Bearer JWT. Ожидаемый код HTTP 403.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "403 Работодатель запрашивает резюме кандидата",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/me/resumes",
+                "description": "Работодатель запрашивает резюме кандидата. Нужен Bearer JWT. Ожидаемый код HTTP 403.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"forbidden\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Неверный пароль",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "Неверный пароль. Ожидаемый код HTTP 401.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "401 Неверный пароль",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/auth/login",
+                "description": "Неверный пароль. Ожидаемый код HTTP 401.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{email}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"invalid credentials\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "E2E",
+      "description": "Проверка Gateway, Auth, Profile и Vacancy от регистрации до удаления тестового резюме.",
+      "item": [
+        {
+          "name": "Проверить Gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health",
+            "description": "Проверить Gateway. Ожидаемый код HTTP 200.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Проверить Gateway",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/health",
+                "description": "Проверить Gateway. Ожидаемый код HTTP 200.",
+                "header": []
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"service\": \"gateway\",\n  \"status\": \"ok\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Регистрация кандидата",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "description": "Регистрация кандидата. Ожидаемый код HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"Иван Петров\",\n  \"role\": \"candidate\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"email\", pm.variables.replaceIn(\"{{$guid}}@example.com\"));",
+                  "pm.collectionVariables.set(\"password\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"accessToken\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "201 Регистрация кандидата",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/auth/register",
+                "description": "Регистрация кандидата. Ожидаемый код HTTP 201.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"Иван Петров\",\n  \"role\": \"candidate\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"access_token\": \"<скрыто>\",\n  \"user\": {\n    \"id\": \"e010a352-072d-4280-822b-f37227ab5d45\",\n    \"email\": \"233e0684-c748-4bbd-b369-d92943d5bb70@example.com\",\n    \"role\": \"candidate\",\n    \"full_name\": \"Иван Петров\",\n    \"created_at\": \"2026-12-21T11:56:33.662Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Создать резюме",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/me/resumes",
+            "description": "Создать резюме. Нужен Bearer JWT. Ожидаемый код HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Node.js\",\n  \"experience_level\": \"middle\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"resumeId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "201 Создать резюме",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/me/resumes",
+                "description": "Создать резюме. Нужен Bearer JWT. Ожидаемый код HTTP 201.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Node.js\",\n  \"experience_level\": \"middle\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"1c6bf94a-b3a3-4bcb-9b9d-c2bb11ca5bf3\",\n  \"title\": \"Node.js\",\n  \"experience_level\": \"middle\",\n  \"created_at\": \"2026-12-21T11:56:33.679Z\",\n  \"updated_at\": \"2026-12-21T11:56:33.679Z\",\n  \"summary\": null,\n  \"skills\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Список резюме",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/me/resumes",
+            "description": "Список резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Есть созданное резюме\", () => pm.expect(pm.response.json().items.map(r => r.id)).to.include(pm.collectionVariables.get(\"resumeId\")));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Список резюме",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/me/resumes",
+                "description": "Список резюме. Нужен Bearer JWT. Ожидаемый код HTTP 200.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"1c6bf94a-b3a3-4bcb-9b9d-c2bb11ca5bf3\",\n      \"title\": \"Node.js\",\n      \"experience_level\": \"middle\",\n      \"created_at\": \"2026-12-21T11:56:33.679Z\",\n      \"updated_at\": \"2026-12-21T11:56:33.679Z\",\n      \"summary\": null,\n      \"skills\": []\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Поиск опубликованных вакансий",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/vacancies?limit=1",
+            "description": "Поиск опубликованных вакансий. Ожидаемый код HTTP 200.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 Поиск опубликованных вакансий",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/vacancies?limit=1",
+                "description": "Поиск опубликованных вакансий. Ожидаемый код HTTP 200.",
+                "header": []
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"f6f520f0-eabd-4774-9969-a4be5d4de3fb\",\n      \"company_id\": \"a93a1b01-3daf-4e9e-9728-fa9eab9660c2\",\n      \"title\": \"Node.js разработчик\",\n      \"description\": \"Разработка API\",\n      \"requirements\": \"Node.js\",\n      \"industry\": \"IT\",\n      \"salary_from\": null,\n      \"salary_to\": null,\n      \"experience_level\": \"middle\",\n      \"location\": null,\n      \"employment_type\": \"remote\",\n      \"status\": \"published\",\n      \"created_at\": \"2026-12-21T11:56:33.528Z\",\n      \"updated_at\": \"2026-12-21T11:56:33.554Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Удалить резюме",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}",
+            "description": "Удалить резюме. Нужен Bearer JWT. Ожидаемый код HTTP 204.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 Удалить резюме",
+              "originalRequest": {
+                "method": "DELETE",
+                "url": "{{baseUrl}}/api/v1/me/resumes/{{resumeId}}",
+                "description": "Удалить резюме. Нужен Bearer JWT. Ожидаемый код HTTP 204.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Выход",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout",
+            "description": "Выход. Ожидаемый код HTTP 204.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.collectionVariables.unset(\"accessToken\");"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 Выход",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}/api/v1/auth/logout",
+                "description": "Выход. Ожидаемый код HTTP 204.",
+                "header": []
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "enabled": true
+    },
+    {
+      "key": "email",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "password",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "resumeId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "vacancyId",
+      "value": "",
+      "enabled": true
     }
   ]
 }

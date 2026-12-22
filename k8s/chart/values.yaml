@@ -1,0 +1,24 @@
+registry: "cr.yandex/crpb55g5jfgf6rs4rmr7"
+# При выпуске GitHub Actions передаёт SHA коммита.
+imageTag: ""
+
+# Из этого списка Helm создаёт Deployment и Service для каждого приложения.
+services:
+  - name: gateway
+    port: 3000
+  - name: auth-service
+    port: 3001
+    database: auth
+  - name: profile-service
+    port: 3002
+    database: profile
+  - name: vacancy-service
+    port: 3003
+    database: vacancy
+
+settings:
+  NODE_ENV: production
+  AUTO_MIGRATE: "false"
+  AUTH_SERVICE_URL: http://auth-service:3001
+  PROFILE_SERVICE_URL: http://profile-service:3002
+  VACANCY_SERVICE_URL: http://vacancy-service:3003

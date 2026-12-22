@@ -1,0 +1,54 @@
+{{- $tag := required "Укажи SHA через --set-string imageTag=..." .Values.imageTag }}
+{{- range .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .name }}
+spec:
+  # Числом копий Auth управляет HPA.
+  {{- if ne .name "auth-service" }}
+  replicas: 1
+  {{- end }}
+  selector:
+    matchLabels: {app: {{ .name }}}
+  template:
+    metadata:
+      labels: {app: {{ .name }}}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: api
+          image: "{{ $.Values.registry }}/{{ .name }}:{{ $tag }}"
+          ports:
+            - containerPort: {{ .port }}
+          envFrom:
+            - configMapRef: {name: settings}
+            {{- if .database }}
+            - secretRef: {name: backend}
+            - secretRef: {name: {{ .database }}-db}
+            {{- end }}
+            {{- if eq .name "auth-service" }}
+            - secretRef: {name: auth-refresh}
+            {{- end }}
+          {{- if eq .name "gateway" }}
+          env:
+            - {name: RELEASE, value: {{ $tag | quote }}}
+          {{- end }}
+          readinessProbe:
+            httpGet: {path: /ready, port: {{ .port }}}
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: {{ .port }}}
+            initialDelaySeconds: 20
+          resources:
+            {{- if eq .name "auth-service" }}
+            requests: {cpu: 150m, memory: 96Mi}
+            limits: {cpu: 700m, memory: 256Mi}
+            {{- else }}
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+            {{- end }}
+{{- end }}

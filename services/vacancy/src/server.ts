@@ -7,8 +7,10 @@ async function main() {
   await AppDataSource.initialize();
   console.log("Vacancy database connected");
 
-  await AppDataSource.runMigrations();
-  console.log("Vacancy migrations applied");
+  // В Kubernetes миграции выполняет отдельный Job до запуска реплик.
+  if (process.env.AUTO_MIGRATE !== "false") {
+    await AppDataSource.runMigrations();
+  }
 
   const app = createApp();
   app.listen(env.port, () => {

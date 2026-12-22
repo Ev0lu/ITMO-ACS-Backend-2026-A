@@ -8,8 +8,10 @@ async function main() {
   await AppDataSource.initialize();
   console.log("Profile database connected");
 
-  await AppDataSource.runMigrations();
-  console.log("Profile migrations applied");
+  // В Kubernetes миграции выполняет отдельный Job до запуска реплик.
+  if (process.env.AUTO_MIGRATE !== "false") {
+    await AppDataSource.runMigrations();
+  }
 
   await startConsumer();
 

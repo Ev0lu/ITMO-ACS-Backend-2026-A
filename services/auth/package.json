@@ -10,6 +10,7 @@
     "migration:run": "typeorm-ts-node-commonjs migration:Run -d src/data-source.ts"
   },
   "dependencies": {
+    "@vacancies/observability": "file:../observability",
     "amqplib": "^0.10.5",
     "bcrypt": "^5.1.1",
     "cookie-parser": "^1.4.7",
@@ -18,6 +19,7 @@
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.13.3",
+    "prom-client": "^15.1.3",
     "reflect-metadata": "^0.2.2",
     "typeorm": "^0.3.20"
   },

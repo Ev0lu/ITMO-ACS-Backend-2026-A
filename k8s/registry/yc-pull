@@ -1,0 +1,13 @@
+#!/bin/bash
+# Kubelet вызывает этот файл на узле при скачивании приватного образа.
+# Ответ с временным токеном передаётся только kubelet. Не выводите его в терминал.
+set -euo pipefail
+
+curl -fsS --noproxy '*' --max-time 5 -H 'Metadata-Flavor: Google' \
+  http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token |
+  jq -e 'select(.access_token != null) | {
+    apiVersion: "credentialprovider.kubelet.k8s.io/v1",
+    kind: "CredentialProviderResponse",
+    cacheKeyType: "Registry",
+    auth: {"cr.yandex": {username: "iam", password: .access_token}}
+  }'

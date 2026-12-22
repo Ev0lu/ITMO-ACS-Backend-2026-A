@@ -1,0 +1,7 @@
+apiVersion: kubelet.config.k8s.io/v1
+kind: CredentialProviderConfig
+providers:
+  - name: yc-pull
+    matchImages: ["cr.yandex/crpb55g5jfgf6rs4rmr7"]
+    apiVersion: credentialprovider.kubelet.k8s.io/v1
+    defaultCacheDuration: 5m

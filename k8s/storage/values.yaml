@@ -1,0 +1,6 @@
+postgres:
+  image: postgres:17-alpine
+  storage: 1Gi
+rabbitmq:
+  image: rabbitmq:3-management-alpine
+  storage: 1Gi

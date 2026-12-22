@@ -1,0 +1,83 @@
+name: Проверка и деплой в Kubernetes
+on:
+  push:
+    branches: [bd_lab_7_8]
+    paths:
+      - services/**
+      - api/**
+      - k8s/chart/**
+      - k8s/storage/**
+      - k8s/release.sh
+      - docker-compose.yml
+      - .github/workflows/cloud.yml
+
+permissions:
+  contents: read
+  id-token: write
+concurrency: bd-lab-kubernetes
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/bd_lab_7_8' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Проверить чарты Helm
+        run: |
+          helm lint k8s/storage
+          helm lint k8s/chart --set-string imageTag="$GITHUB_SHA"
+          helm template vacancies k8s/chart --set-string imageTag="$GITHUB_SHA" > /dev/null
+
+      - name: Собрать приложение и запустить тестовый стенд
+        run: |
+          echo 'POSTGRES_USER=app' > .env
+          echo 'RABBITMQ_USER=app' >> .env
+          for key in POSTGRES_PASSWORD RABBITMQ_PASSWORD ACCESS_TOKEN_SECRET REFRESH_TOKEN_SECRET SERVICE_TOKEN; do
+            echo "$key=$(openssl rand -hex 32)" >> .env
+          done
+          docker compose up -d --build --wait
+          curl -f --retry 8 --retry-connrefused --retry-delay 3 http://127.0.0.1:3000/api/v1/vacancies
+
+      - name: Проверить сценарий пользователя через Gateway
+        run: |
+          npx --yes newman@6 run postman/vacancies.postman_collection.json \
+            -e postman/local.postman_environment.json --folder E2E
+
+      - name: Войти в Yandex Container Registry через GitHub OIDC
+        if: vars.YC_DEPLOY == 'on'
+        uses: yc-actions/yc-cr-login@da78dd6a3130936d5166b0825b03518dd2c6740f
+        with:
+          yc-sa-id: ${{ vars.YC_CI_SA_ID }}
+
+      - name: Опубликовать проверенные образы с номером коммита
+        if: vars.YC_DEPLOY == 'on'
+        run: |
+          registry=$(yq -r '.registry' k8s/chart/values.yaml)
+          for service in gateway auth-service profile-service vacancy-service; do
+            image="$registry/$service:$GITHUB_SHA"
+            docker tag "$(docker compose images -q "$service")" "$image"
+            docker push "$image"
+          done
+
+      - name: Настроить SSH для Kubernetes
+        if: vars.YC_DEPLOY == 'on'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_KEY: ${{ secrets.K8S_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          echo "Host bd-lab" > ~/.ssh/config
+          echo "  HostName $SSH_HOST" >> ~/.ssh/config
+          echo "  User bdlab" >> ~/.ssh/config
+
+      - name: Обновить приложение через Helm и проверить API
+        if: vars.YC_DEPLOY == 'on'
+        run: ssh bd-lab "$GITHUB_SHA"

@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+spec:
+  selector: {app: rabbitmq}
+  ports:
+    - port: 5672
+      targetPort: 5672
+---
+# Отдельное DNS-имя для пода rabbitmq-0.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq-pods
+spec:
+  clusterIP: None
+  selector: {app: rabbitmq}
+  ports:
+    - port: 5672
+      targetPort: 5672
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    # При удалении релиза сохраняем том с данными.
+    helm.sh/resource-policy: keep
+  name: rabbitmq
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: {{ .Values.rabbitmq.storage }}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rabbitmq
+spec:
+  serviceName: rabbitmq-pods
+  # У этого экземпляра один существующий том. Репликация не настроена.
+  replicas: 1
+  selector:
+    matchLabels: {app: rabbitmq}
+  template:
+    metadata:
+      labels: {app: rabbitmq}
+    spec:
+      automountServiceAccountToken: false
+      # Прежнее имя узла rabbit@rabbitmq связано с данными на диске.
+      # Внутри самого брокера имя rabbitmq должно вести на него же.
+      hostAliases:
+        - ip: "127.0.0.1"
+          hostnames: [rabbitmq]
+      containers:
+        - name: rabbitmq
+          image: {{ .Values.rabbitmq.image }}
+          env:
+            - {name: RABBITMQ_DEFAULT_USER, value: app}
+            - {name: RABBITMQ_NODENAME, value: rabbit@rabbitmq}
+          envFrom:
+            - secretRef: {name: rabbitmq}
+          readinessProbe:
+            tcpSocket: {port: 5672}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/rabbitmq}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: rabbitmq}

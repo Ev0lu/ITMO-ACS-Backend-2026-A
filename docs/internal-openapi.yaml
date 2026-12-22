@@ -1,23 +1,25 @@
-# openapi: 3.0.3
+openapi: 3.0.3
 info:
   title: Vacancies Internal API
-  description: Межсервисное API для микросервисной архитектуры (ДЗ4)
+  description: Внутренние вызовы по сети приложения. Gateway их не публикует.
   version: 1.0.0
-
 servers:
-  - url: http://auth-service:3001
+  - &id001
+    url: http://auth-service:3001
     description: Auth Service
-  - url: http://vacancy-service:3003
+  - &id002
+    url: http://vacancy-service:3003
     description: Vacancy Service
-
 tags:
   - name: auth-internal
+    description: Проверка учётной записи
   - name: vacancy-internal
-
+    description: Данные компании
 paths:
   /internal/users/{id}:
     get:
-      tags: [auth-internal]
+      tags:
+        - auth-internal
       summary: Получить пользователя по id
       parameters:
         - name: id
@@ -26,26 +28,24 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: X-Service-Token
-          in: header
-          required: true
-          schema:
-            type: string
       responses:
-        "200":
+        '200':
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserInternal"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
+                $ref: '#/components/schemas/UserInternal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: getInternalUsersId
+      servers:
+        - *id001
   /internal/users/{id}/validate:
     get:
-      tags: [auth-internal]
+      tags:
+        - auth-internal
       summary: Проверить пользователя и роль
       parameters:
         - name: id
@@ -58,29 +58,30 @@ paths:
           in: query
           schema:
             type: string
-            enum: [candidate, employer, admin]
-        - name: X-Service-Token
-          in: header
-          required: true
-          schema:
-            type: string
+            enum:
+              - candidate
+              - employer
+              - admin
       responses:
-        "200":
+        '200':
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserInternal"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
+                $ref: '#/components/schemas/UserInternal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: getInternalUsersIdValidate
+      servers:
+        - *id001
   /internal/companies/{id}:
     get:
-      tags: [vacancy-internal]
+      tags:
+        - vacancy-internal
       summary: Получить компанию по id
       parameters:
         - name: id
@@ -89,23 +90,20 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: X-Service-Token
-          in: header
-          required: true
-          schema:
-            type: string
       responses:
-        "200":
+        '200':
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CompanyInternal"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
+                $ref: '#/components/schemas/CompanyInternal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: getInternalCompaniesId
+      servers:
+        - *id002
 components:
   schemas:
     UserInternal:
@@ -118,10 +116,12 @@ components:
           type: string
         role:
           type: string
-          enum: [candidate, employer, admin]
+          enum:
+            - candidate
+            - employer
+            - admin
         full_name:
           type: string
-
     CompanyInternal:
       type: object
       properties:
@@ -135,28 +135,28 @@ components:
           type: string
         industry:
           type: string
-
     Error:
       type: object
       properties:
         error:
           type: string
-
+      example:
+        error: not found
   responses:
     Unauthorized:
       description: Unauthorized
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
           example:
-            error: unauthorized
+            error: invalid credentials
     Forbidden:
       description: Forbidden
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
           example:
             error: forbidden
     NotFound:
@@ -164,6 +164,13 @@ components:
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Error"
+            $ref: '#/components/schemas/Error'
           example:
             error: not found
+  securitySchemes:
+    serviceToken:
+      type: apiKey
+      name: X-Service-Token
+      in: header
+security:
+  - serviceToken: []
